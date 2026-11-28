@@ -7,10 +7,19 @@ import { environment } from '../../../../environments/environment';
   standalone: true,
   template: `
     @if (signature(); as sig) {
-      <div class="fixed bottom-4 right-4 rounded bg-slate-800 p-4 shadow-lg">
-        <p class="text-sm">Transacción confirmada</p>
-        <a [href]="explorerUrl()" target="_blank" class="text-sm text-emerald-400 underline">Ver en Solana Explorer</a>
-        <button class="ml-3 text-xs text-slate-400" (click)="program.lastTxSignature.set(null)">cerrar</button>
+      <div class="fixed bottom-4 right-4 z-50 max-w-sm rounded-2xl border border-mint/30 bg-obsidian-card/95 p-4
+                  shadow-glow backdrop-blur-xl">
+        <div class="flex items-start gap-3">
+          <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-mint/15 text-mint">✓</span>
+          <div class="flex-1">
+            <p class="text-sm font-semibold">Transacción confirmada</p>
+            <a [href]="explorerUrl()" target="_blank" class="text-sm text-mint underline underline-offset-4">
+              Ver comprobante on-chain ↗
+            </a>
+          </div>
+          <button class="text-xs text-slate-500 transition-colors hover:text-slate-300"
+                  (click)="program.lastTxSignature.set(null)">cerrar</button>
+        </div>
       </div>
     }
   `,

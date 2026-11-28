@@ -1,5 +1,6 @@
-import { Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { DemoService } from '../../../core/services/demo.service';
 import { WalletService } from '../../../core/services/wallet.service';
 
 @Component({
@@ -7,26 +8,107 @@ import { WalletService } from '../../../core/services/wallet.service';
   standalone: true,
   imports: [RouterLink, RouterLinkActive],
   template: `
-    <nav class="flex items-center justify-between border-b border-slate-800 px-6 py-4">
-      <div class="flex items-center gap-6">
-        <a routerLink="/" class="text-lg font-bold">MicroCréditos P2P</a>
-        <a routerLink="/pedir-credito" routerLinkActive="text-emerald-400">Pedir Crédito</a>
-        <a routerLink="/invertir" routerLinkActive="text-emerald-400">Chanchito IA</a>
-        <a routerLink="/como-funciona" routerLinkActive="text-emerald-400">Cómo funciona</a>
+    <nav class="sticky top-0 z-40 border-b border-white/[0.06] bg-obsidian/80 backdrop-blur-xl">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-5">
+          <a routerLink="/" class="flex items-center gap-2.5" (click)="menuOpen.set(false)">
+            <span class="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-mint to-sol font-extrabold text-obsidian shadow-glow">N+</span>
+            <span class="leading-tight">
+              <span class="block text-base font-bold tracking-tight">Neoplus</span>
+              <span class="hidden text-[10px] uppercase tracking-widest text-slate-500 sm:block">Crédito + Ahorro USDC</span>
+            </span>
+          </a>
+          <div class="hidden items-center gap-1 text-sm md:flex">
+            @for (link of links; track link.path) {
+              <a [routerLink]="link.path" routerLinkActive="bg-white/[0.07] text-mint"
+                 class="rounded-xl px-3 py-1.5 text-slate-300 transition-colors hover:bg-white/[0.05] hover:text-white">
+                {{ link.label }}
+              </a>
+            }
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Modo Demo (Devnet) -->
+          <div class="relative">
+            <button class="badge-demo transition-colors hover:bg-ember/20" (click)="demoOpen.set(!demoOpen())">
+              <span class="h-1.5 w-1.5 animate-pulse-slow rounded-full bg-ember"></span>
+              Modo Demo · Devnet
+            </button>
+            @if (demoOpen()) {
+              <div class="glass-card absolute right-0 top-11 z-50 w-72 p-3 shadow-2xl">
+                <p class="mb-2 px-1 text-xs text-slate-400">Atajos para probar todo el flujo en menos de 15 segundos.</p>
+                <button class="w-full rounded-xl px-3 py-2 text-left text-sm text-slate-200 transition-colors hover:bg-white/[0.06]"
+                        (click)="fillDemoCuit()">
+                  Autocompletar CUIT de prueba
+                </button>
+                <button class="w-full rounded-xl px-3 py-2 text-left text-sm text-slate-200 transition-colors hover:bg-white/[0.06] disabled:opacity-40"
+                        [disabled]="!wallet.connected() || demo.airdropBusy()" (click)="demo.requestSolAirdrop()">
+                  {{ demo.airdropBusy() ? 'Pidiendo SOL…' : 'Pedir SOL de prueba (fees)' }}
+                </button>
+                <a href="https://faucet.circle.com/" target="_blank"
+                   class="block w-full rounded-xl px-3 py-2 text-left text-sm text-slate-200 transition-colors hover:bg-white/[0.06]">
+                  Faucet USDC Devnet (Circle) ↗
+                </a>
+                @if (demo.airdropMessage(); as msg) {
+                  <p class="mt-2 px-1 text-xs text-mint">{{ msg }}</p>
+                }
+              </div>
+            }
+          </div>
+
+          @if (wallet.connected()) {
+            <div class="hidden flex-col items-end leading-tight sm:flex">
+              <span class="text-sm font-semibold text-mint">{{ wallet.usdcBalance() }} USDC</span>
+              <span class="text-[10px] text-slate-500">Dólares Digitales</span>
+            </div>
+            <div class="glass-card-inner flex items-center gap-1 px-1.5 py-1">
+              <button class="rounded-xl px-2 py-1 text-sm text-slate-300 transition-colors hover:bg-white/[0.06]"
+                      title="Copiar dirección" (click)="wallet.copyAddress()">
+                {{ wallet.addressCopied() ? '¡Copiado!' : wallet.shortAddress() }}
+              </button>
+              <button class="rounded-xl px-2 py-1 text-xs text-slate-500 transition-colors hover:bg-white/[0.06] hover:text-slate-200"
+                      (click)="wallet.disconnect(); menuOpen.set(false)">Salir</button>
+            </div>
+          } @else {
+            <button class="btn-primary !py-2" (click)="wallet.connect()">Conectar Billetera</button>
+          }
+
+          <button class="btn-ghost !px-3 !py-2 md:hidden" (click)="menuOpen.set(!menuOpen())" aria-label="Menú">☰</button>
+        </div>
       </div>
-      <div class="flex items-center gap-3">
-        <span class="rounded bg-amber-500/20 px-2 py-1 text-xs text-amber-300">Devnet</span>
-        <a href="https://faucet.circle.com/" target="_blank" class="text-sm underline">Faucet USDC</a>
-        @if (wallet.connected()) {
-          <span class="text-sm">{{ wallet.usdcBalance() }} USDC</span>
-          <button class="rounded bg-slate-700 px-3 py-1" (click)="wallet.disconnect()">{{ wallet.shortAddress() }}</button>
-        } @else {
-          <button class="rounded bg-emerald-600 px-3 py-1" (click)="wallet.connect()">Conectar Wallet</button>
-        }
-      </div>
+
+      @if (menuOpen()) {
+        <div class="border-t border-white/[0.06] px-4 py-2 md:hidden">
+          @for (link of links; track link.path) {
+            <a [routerLink]="link.path" routerLinkActive="text-mint" (click)="menuOpen.set(false)"
+               class="block rounded-xl px-3 py-2.5 text-sm text-slate-300 transition-colors hover:bg-white/[0.05]">
+              {{ link.label }}
+            </a>
+          }
+        </div>
+      }
     </nav>
   `,
 })
 export class NavbarComponent {
   readonly wallet = inject(WalletService);
+  readonly demo = inject(DemoService);
+  private router = inject(Router);
+
+  readonly demoOpen = signal(false);
+  readonly menuOpen = signal(false);
+
+  readonly links = [
+    { path: '/', label: 'Panel' },
+    { path: '/pedir-credito', label: 'Pedir Crédito' },
+    { path: '/invertir', label: 'Tesorería' },
+    { path: '/como-funciona', label: 'Cómo funciona' },
+  ];
+
+  fillDemoCuit(): void {
+    this.demo.autofillCuit();
+    this.demoOpen.set(false);
+    this.router.navigateByUrl('/pedir-credito');
+  }
 }

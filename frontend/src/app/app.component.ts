@@ -9,7 +9,10 @@ import { TxToastComponent } from './shared/components/tx-toast/tx-toast.componen
   imports: [RouterOutlet, NavbarComponent, TxToastComponent],
   template: `
     <app-navbar />
-    <main class="mx-auto max-w-5xl p-6"><router-outlet /></main>
+    <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6"><router-outlet /></main>
+    <footer class="border-t border-white/[0.06] px-6 py-6 text-center text-xs text-slate-600">
+      Neoplus · Crédito inteligente y ahorro en USDC impulsado por IA en Solana · Devnet
+    </footer>
     <app-tx-toast />
   `,
 })

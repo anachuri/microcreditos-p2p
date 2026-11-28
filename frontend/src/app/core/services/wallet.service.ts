@@ -18,10 +18,23 @@ export class WalletService {
   readonly solBalance = signal(0);
   readonly usdcBalance = signal(0);
   readonly connected = computed(() => this.publicKey() !== null);
+  readonly addressCopied = signal(false);
   readonly shortAddress = computed(() => {
     const pk = this.publicKey()?.toBase58();
     return pk ? `${pk.slice(0, 4)}…${pk.slice(-4)}` : '';
   });
+
+  async copyAddress(): Promise<void> {
+    const pk = this.publicKey()?.toBase58();
+    if (!pk) return;
+    try {
+      await navigator.clipboard.writeText(pk);
+      this.addressCopied.set(true);
+      setTimeout(() => this.addressCopied.set(false), 1600);
+    } catch {
+      // El portapapeles no está disponible en algunos contextos (HTTP, iframe).
+    }
+  }
 
   get provider(): PhantomProvider | undefined {
     return (window as any).solana ?? (window as any).solflare;

@@ -96,6 +96,31 @@ export class SolanaProgramService {
     return this.savings();
   }
 
+  /** Cantidad de préstamos activos del pool (cuenta LoanAccount con status Active). */
+  async fetchActiveLoanCount(): Promise<number> {
+    try {
+      const loans: any[] = await (this.program.account as any)['loanAccount'].all();
+      return loans.filter((l) => Object.keys(l.account.status)[0] === 'active').length;
+    } catch {
+      return 0;
+    }
+  }
+
+  /** Ahorro del usuario en la Tesorería: depositado y bloqueado como garantía. */
+  async fetchUserSavings(): Promise<{ deposited: number; locked: number }> {
+    const user = this.wallet.publicKey();
+    if (!user) return { deposited: 0, locked: 0 };
+    try {
+      const position: any = await (this.program.account as any)['lenderPosition'].fetch(this.pda('lender', user));
+      return {
+        deposited: position.deposited.toNumber() / 10 ** USDC_DECIMALS,
+        locked: position.lockedAsCollateral.toNumber() / 10 ** USDC_DECIMALS,
+      };
+    } catch {
+      return { deposited: 0, locked: 0 };
+    }
+  }
+
   async depositLiquidity(amountUsdc: number): Promise<string> {
     const lender = this.requireWallet();
     // Cuentas explícitas: el resolver automático de Anchor entra en loop en el navegador.

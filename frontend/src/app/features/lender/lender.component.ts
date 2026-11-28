@@ -5,114 +5,132 @@ import { SolanaProgramService } from '../../core/services/solana-program.service
 import { TreasuryRule, TreasuryService } from '../../core/services/treasury.service';
 import { WalletService } from '../../core/services/wallet.service';
 import { CREDIT_TIERS, creditLimitUsdc } from '../../core/utils/credit-limit';
+import { environment } from '../../../environments/environment';
 
 interface ExecutionResult {
   source: 'on-chain' | 'simulado';
   inflowUsdc: number;
   depositedUsdc: number;
-  signature: string;
 }
 
 @Component({
   selector: 'app-lender',
   standalone: true,
-  imports: [FormsModule, DecimalPipe],
+  imports: [DecimalPipe, FormsModule],
   template: `
-    <header class="mb-8">
-      <p class="text-sm uppercase tracking-wide text-emerald-400">NextPlus · Tesorería</p>
-      <h1 class="text-3xl font-bold">Tesorería &amp; Chanchito IA</h1>
-      <p class="mt-2 max-w-2xl text-stone-300">
-        Tu ahorro en USDC va directo al pool comunitario: genera rendimiento y, a la vez, funciona como colateral parcial
-        para desbloquear hasta 2.5× de línea de crédito.
-      </p>
-    </header>
-
-    @if (!wallet.connected()) {
-      <p class="mb-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-amber-200">Conectá tu wallet para ver tu ahorro y ejecutar reglas.</p>
-    }
-
-    <div class="grid gap-6 lg:grid-cols-2">
-      <!-- Savings & Yield -->
-      <section class="rounded-2xl border border-emerald-900/60 bg-gradient-to-br from-emerald-950/80 via-stone-950 to-stone-950 p-6">
-        <h2 class="mb-4 text-lg font-semibold">Ahorro &amp; rendimiento</h2>
-        <div class="grid grid-cols-2 gap-4">
-          <div><p class="text-sm text-stone-400">Depositado en el pool</p><p class="text-2xl font-bold">{{ savings().depositedUsdc | number: '1.0-2' }} USDC</p></div>
-          <div><p class="text-sm text-stone-400">Rendimiento estimado / ciclo</p><p class="text-2xl font-bold text-emerald-400">+{{ estimatedYield() | number: '1.2-2' }} USDC</p></div>
-          <div><p class="text-sm text-stone-400">Respaldando un préstamo</p><p class="text-xl">{{ savings().lockedUsdc | number: '1.0-2' }} USDC</p></div>
-          <div><p class="text-sm text-stone-400">Disponible para retirar</p><p class="text-xl">{{ savings().availableUsdc | number: '1.0-2' }} USDC</p></div>
+    <section class="glass-card relative p-6">
+      <div class="glow-mint opacity-20"></div>
+      <div class="mb-5 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-semibold">Tesorería &amp; Chanchito IA</h2>
+          <p class="text-xs text-slate-500">Tu ahorro en USDC rinde en el pool y desbloquea hasta 2.5× de crédito.</p>
         </div>
-        @if (savings().depositedUsdc > 0) {
-          <div class="mt-4 h-2 overflow-hidden rounded-full bg-stone-800">
-            <div class="h-full bg-amber-400" [style.width.%]="(savings().lockedUsdc / savings().depositedUsdc) * 100"></div>
-          </div>
-          <p class="mt-1 text-xs text-stone-500">Amarillo: ahorro bloqueado como colateral (locked_as_collateral)</p>
-        }
-        <div class="mt-5 rounded-xl bg-stone-900/70 p-4">
-          <p class="mb-2 text-sm text-stone-400">Línea de crédito que desbloquea tu ahorro libre</p>
-          <div class="grid grid-cols-3 gap-2 text-center text-sm">
-            @for (tier of tiers; track tier.minScore) {
-              <div class="rounded-lg bg-stone-800/80 p-2">
-                <p class="text-stone-400">Score {{ tier.minScore }}+</p>
-                <p class="font-semibold">{{ limitFor(tier.multiplier) | number: '1.0-2' }} USDC</p>
-                <p class="text-xs text-stone-500">{{ tier.multiplier }}×</p>
-              </div>
-            }
-          </div>
-        </div>
-        <p class="mt-3 text-xs text-stone-500">Tasa del pool: {{ interestRatePct() }}% por ciclo de 30 días. El rendimiento es una estimación sobre lo depositado.</p>
+        <span class="rounded-full bg-mint/10 px-3 py-1 text-xs font-semibold text-mint">Garantía en Tesorería</span>
+      </div>
 
-        <div class="mt-5 flex gap-2">
-          <input type="number" min="0" [(ngModel)]="amount" class="w-full rounded-xl bg-stone-900 p-2" placeholder="Monto USDC" />
-          <button class="rounded-xl bg-emerald-600 px-4 py-2 disabled:opacity-50" [disabled]="busy() || !wallet.connected()" (click)="run('deposit')">Depositar</button>
-          <button class="rounded-xl bg-stone-700 px-4 py-2 disabled:opacity-50" [disabled]="busy() || !wallet.connected()" (click)="run('withdraw')">Retirar</button>
+      <!-- Ahorro & rendimiento -->
+      <div class="mb-5 grid grid-cols-2 gap-3">
+        <div class="glass-card-inner p-4">
+          <p class="text-xs text-slate-500">Tu billetera</p>
+          <p class="text-xl font-bold">{{ wallet.usdcBalance() | number: '1.0-2' }} <span class="text-xs font-normal text-slate-500">USDC</span></p>
         </div>
-        <p class="mt-2 text-xs text-stone-500">Saldo en wallet: {{ wallet.usdcBalance() | number: '1.0-2' }} USDC</p>
-      </section>
+        <div class="glass-card-inner p-4">
+          <p class="text-xs text-slate-500">Tu ahorro en Neoplus</p>
+          <p class="text-xl font-bold text-mint">{{ savings().depositedUsdc | number: '1.0-2' }} <span class="text-xs font-normal text-slate-500">USDC</span></p>
+          <p class="mt-1 text-[11px] text-mint/80">+{{ estimatedYield() | number: '1.2-2' }} USDC estimado / ciclo ({{ interestRatePct() }}%)</p>
+        </div>
+        <div class="glass-card-inner p-4">
+          <p class="text-xs text-slate-500">Respaldando un crédito</p>
+          <p class="text-lg font-semibold text-ember">{{ savings().lockedUsdc | number: '1.0-2' }} <span class="text-xs font-normal text-slate-500">USDC</span></p>
+        </div>
+        <div class="glass-card-inner p-4">
+          <p class="text-xs text-slate-500">Disponible para retirar</p>
+          <p class="text-lg font-semibold">{{ savings().availableUsdc | number: '1.0-2' }} <span class="text-xs font-normal text-slate-500">USDC</span></p>
+        </div>
+      </div>
 
-      <!-- AI rule box -->
-      <section class="rounded-2xl border border-stone-800 bg-stone-950 p-6">
-        <h2 class="mb-1 text-lg font-semibold">Regla de ahorro en lenguaje natural</h2>
-        <p class="mb-4 text-sm text-stone-400">Decile al Chanchito IA cómo querés ahorrar.</p>
-        <div class="mb-3 flex flex-wrap gap-2">
-          @for (chip of chips; track chip) {
-            <button class="rounded-full border border-emerald-800 bg-emerald-950/60 px-3 py-1 text-sm text-emerald-200 hover:bg-emerald-900" (click)="ruleText = chip">{{ chip }}</button>
+      <div class="glass-card-inner mb-5 p-4">
+        <p class="mb-2 text-xs text-slate-500">Línea de crédito que desbloquea tu ahorro libre</p>
+        <div class="grid grid-cols-3 gap-2 text-center text-sm">
+          @for (tier of tiers; track tier.minScore) {
+            <div class="rounded-xl bg-white/[0.04] p-2">
+              <p class="text-xs text-slate-500">Score {{ tier.minScore }}+ · {{ tier.multiplier }}×</p>
+              <p class="font-semibold">{{ limitFor(tier.multiplier) | number: '1.0-2' }} USDC</p>
+            </div>
           }
         </div>
-        <textarea [(ngModel)]="ruleText" rows="3" class="w-full rounded-xl bg-stone-900 p-3" placeholder="Ej: Guardá el 20% de cada cobro en USDC y ponelo a rendir"></textarea>
-        <button class="mt-3 w-full rounded-xl bg-emerald-600 py-2 disabled:opacity-50" [disabled]="busy() || !wallet.connected() || ruleText.trim().length < 3" (click)="parseRule()">Interpretar con IA</button>
+      </div>
+
+      <label class="block">
+        <span class="label-dark">Monto en Dólares Digitales (USDC)</span>
+        <input type="number" min="0" [(ngModel)]="amount" class="input-dark" placeholder="Ej. 100" />
+      </label>
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <button class="btn-primary" [disabled]="busy() || !wallet.connected()" (click)="run('deposit')">
+          {{ busy() && lastAction === 'deposit' ? 'Depositando…' : 'Depositar' }}
+        </button>
+        <button class="btn-ghost" [disabled]="busy() || !wallet.connected() || savings().availableUsdc <= 0" (click)="run('withdraw')">
+          {{ busy() && lastAction === 'withdraw' ? 'Retirando…' : 'Retirar' }}
+        </button>
+      </div>
+      <p class="mt-3 text-xs text-slate-500">El ahorro bloqueado como garantía se libera automáticamente al repagar tu crédito.</p>
+
+      <!-- Regla en lenguaje natural -->
+      <div class="mt-6 border-t border-white/[0.06] pt-5">
+        <h3 class="mb-1 font-semibold">Regla de ahorro con IA</h3>
+        <p class="mb-3 text-xs text-slate-500">Decile al Chanchito IA cómo querés ahorrar.</p>
+        <div class="mb-3 flex flex-wrap gap-2">
+          @for (chip of chips; track chip) {
+            <button class="rounded-full border border-mint/30 bg-mint/[0.06] px-3 py-1 text-xs text-mint transition-colors hover:bg-mint/[0.12]" (click)="ruleText = chip">
+              {{ chip }}
+            </button>
+          }
+        </div>
+        <textarea [(ngModel)]="ruleText" rows="2" class="input-dark" placeholder="Ej: Guardá el 20% de cada cobro en USDC y ponelo a rendir"></textarea>
+        <button class="btn-primary mt-3 w-full" [disabled]="busy() || !wallet.connected() || ruleText.trim().length < 3" (click)="parseRule()">
+          {{ busy() && lastAction === 'rule' ? 'Interpretando…' : 'Interpretar con IA' }}
+        </button>
 
         @if (rule(); as r) {
-          <div class="mt-4 rounded-xl border border-emerald-800/60 bg-emerald-950/40 p-4">
-            <p class="mb-2 text-xs uppercase tracking-wide text-emerald-400">{{ ruleLabel(r.ruleType) }}</p>
-            <p class="mb-3">{{ r.aiSummary }}</p>
-            <div class="grid grid-cols-3 gap-2 text-sm">
-              <div><p class="text-stone-400">Ahorro</p><p class="font-semibold">{{ r.percentage != null ? r.percentage + '%' : (r.recurringAmountUsdc ?? r.targetAmountUsdc ?? 0) + ' USDC' }}</p></div>
-              <div><p class="text-stone-400">Rinde / mes</p><p class="font-semibold">{{ r.estimatedMonthlyYieldUsdc }} USDC</p></div>
-              <div><p class="text-stone-400">Crédito</p><p class="font-semibold">hasta {{ r.creditLimitUnlockedUsdc }} USDC</p></div>
+          <div class="mt-4 rounded-2xl border border-mint/30 bg-mint/[0.05] p-4">
+            <p class="mb-2 text-[11px] font-semibold uppercase tracking-widest text-mint">{{ ruleLabel(r.ruleType) }}</p>
+            <p class="mb-3 text-sm">{{ r.aiSummary }}</p>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <div><p class="text-slate-500">Ahorro</p><p class="font-semibold">{{ r.percentage != null ? r.percentage + '%' : (r.recurringAmountUsdc ?? r.targetAmountUsdc ?? 0) + ' USDC' }}</p></div>
+              <div><p class="text-slate-500">Rinde / mes</p><p class="font-semibold">{{ r.estimatedMonthlyYieldUsdc }} USDC</p></div>
+              <div><p class="text-slate-500">Crédito</p><p class="font-semibold">hasta {{ r.creditLimitUnlockedUsdc }} USDC</p></div>
             </div>
           </div>
         }
 
-        <div class="mt-6 border-t border-stone-800 pt-4">
-          <p class="mb-2 text-sm text-stone-400">Demo: si no hay un cobro reciente en Devnet, se simula uno por este monto.</p>
-          <div class="flex gap-2">
-            <input type="number" min="1" [(ngModel)]="simulatedInflow" class="w-32 rounded-xl bg-stone-900 p-2" />
-            <button class="flex-1 rounded-xl bg-amber-500 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50" [disabled]="busy() || !wallet.connected()" (click)="simulateAndExecute()">
-              Simular Cobro &amp; Ejecutar Regla IA
-            </button>
-          </div>
-          @if (execution(); as ex) {
-            <p class="mt-3 text-sm text-emerald-300">
-              Cobro {{ ex.source }} de {{ ex.inflowUsdc | number: '1.0-2' }} USDC → depositados {{ ex.depositedUsdc | number: '1.0-6' }} USDC en el pool.
-              Tu nueva línea con score 90+: {{ limitFor(2.5) | number: '1.0-2' }} USDC.
-            </p>
-            <a class="text-xs text-stone-400 underline" target="_blank" [href]="'https://explorer.solana.com/tx/' + ex.signature + '?cluster=devnet'">Ver transacción</a>
-          }
+        <p class="mb-2 mt-5 text-xs text-slate-500">Demo: si no hay un cobro reciente en Devnet, se simula uno por este monto.</p>
+        <div class="flex gap-2">
+          <input type="number" min="1" [(ngModel)]="simulatedInflow" class="input-dark !w-28" />
+          <button class="btn-ghost flex-1 !border-ember/40 !text-ember" [disabled]="busy() || !wallet.connected()" (click)="simulateAndExecute()">
+            {{ busy() && lastAction === 'execute' ? 'Ejecutando…' : 'Simular Cobro & Ejecutar Regla IA' }}
+          </button>
         </div>
-      </section>
-    </div>
+        @if (execution(); as ex) {
+          <p class="mt-3 text-sm text-mint">
+            Cobro {{ ex.source }} de {{ ex.inflowUsdc | number: '1.0-2' }} USDC → depositados {{ ex.depositedUsdc | number: '1.0-6' }} USDC.
+            Nueva línea con score 90+: {{ limitFor(2.5) | number: '1.0-2' }} USDC.
+          </p>
+        }
+      </div>
 
-    @if (error()) { <p class="mt-4 text-red-400">{{ error() }}</p> }
+      @if (lastTx(); as sig) {
+        <a [href]="explorerUrl(sig)" target="_blank"
+           class="mt-4 block rounded-xl border border-mint/30 bg-mint/[0.08] px-3 py-2 text-center text-sm text-mint">
+          Ver comprobante on-chain ↗
+        </a>
+      }
+      @if (error()) {
+        <p class="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">{{ error() }}</p>
+      }
+      @if (!wallet.connected()) {
+        <p class="mt-4 text-center text-xs text-slate-500">Conectá tu billetera para usar la Tesorería.</p>
+      }
+    </section>
   `,
 })
 export class LenderComponent implements OnInit {
@@ -126,8 +144,10 @@ export class LenderComponent implements OnInit {
   amount = 0;
   ruleText = '';
   simulatedInflow = 100;
+  lastAction: 'deposit' | 'withdraw' | 'rule' | 'execute' = 'deposit';
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
+  readonly lastTx = signal<string | null>(null);
   readonly rule = signal<TreasuryRule | null>(null);
   readonly execution = signal<ExecutionResult | null>(null);
   readonly interestBps = signal(500);
@@ -147,6 +167,10 @@ export class LenderComponent implements OnInit {
     if (metrics) this.interestBps.set(metrics.interestRateBps);
   }
 
+  explorerUrl(sig: string): string {
+    return `https://explorer.solana.com/tx/${sig}?cluster=${environment.explorerCluster}`;
+  }
+
   limitFor(multiplier: number): number {
     return creditLimitUsdc(this.savings().availableUsdc, multiplier);
   }
@@ -156,15 +180,17 @@ export class LenderComponent implements OnInit {
   }
 
   run(action: 'deposit' | 'withdraw') {
-    return this.guard(async () => {
-      action === 'deposit' ? await this.program.depositLiquidity(this.amount) : await this.program.withdrawLiquidity(this.amount);
+    return this.guard(action, async () => {
+      this.lastTx.set(
+        action === 'deposit' ? await this.program.depositLiquidity(this.amount) : await this.program.withdrawLiquidity(this.amount),
+      );
     });
   }
 
   parseRule() {
     const pk = this.wallet.publicKey();
     if (!pk) return;
-    return this.guard(async () => {
+    return this.guard('rule', async () => {
       this.rule.set(
         await this.treasury.parseRule({ walletAddress: pk.toBase58(), naturalLanguageRule: this.ruleText, currentUsdcBalance: this.wallet.usdcBalance() }),
       );
@@ -175,7 +201,7 @@ export class LenderComponent implements OnInit {
   simulateAndExecute() {
     const pk = this.wallet.publicKey();
     if (!pk) return;
-    return this.guard(async () => {
+    return this.guard('execute', async () => {
       const percentage = this.rule()?.percentage ?? 20;
       const sinceKey = `chanchito:lastInflowTs:${pk.toBase58()}`;
       const since = Number(localStorage.getItem(sinceKey)) || undefined;
@@ -184,24 +210,26 @@ export class LenderComponent implements OnInit {
       const inflowUsdc = real ? check.totalInflowUsdc : this.simulatedInflow;
       const depositUsdc = real ? real.amountUsdc : Math.floor(this.simulatedInflow * percentage * 10_000) / 1_000_000;
       if (depositUsdc <= 0) throw new Error('El monto a depositar es 0');
-      if (depositUsdc > this.wallet.usdcBalance()) throw new Error(`Necesitás ${depositUsdc} USDC en tu wallet (faucet.circle.com)`);
-      const signature = await this.program.depositLiquidity(depositUsdc);
+      if (depositUsdc > this.wallet.usdcBalance()) throw new Error(`Necesitás ${depositUsdc} USDC en tu billetera (faucet.circle.com)`);
+      this.lastTx.set(await this.program.depositLiquidity(depositUsdc));
       if (real) {
         // Evita volver a procesar el mismo cobro en la próxima ejecución.
         const lastTs = Math.max(...check.inflows.map((i) => i.blockTime ?? 0));
         localStorage.setItem(sinceKey, String(lastTs + 1));
       }
-      this.execution.set({ source: real ? 'on-chain' : 'simulado', inflowUsdc, depositedUsdc: depositUsdc, signature });
+      this.execution.set({ source: real ? 'on-chain' : 'simulado', inflowUsdc, depositedUsdc: depositUsdc });
     });
   }
 
-  private async guard(fn: () => Promise<void>) {
+  private async guard(action: LenderComponent['lastAction'], fn: () => Promise<void>) {
     this.busy.set(true);
     this.error.set(null);
+    this.lastTx.set(null);
+    this.lastAction = action;
     try {
       await fn();
     } catch (e: any) {
-      this.error.set(e?.error?.error?.formErrors?.[0] ?? e?.error?.error ?? e?.message ?? 'Error');
+      this.error.set(e?.error?.error?.formErrors?.[0] ?? e?.error?.error ?? e?.message ?? 'Error inesperado');
     } finally {
       this.busy.set(false);
     }
