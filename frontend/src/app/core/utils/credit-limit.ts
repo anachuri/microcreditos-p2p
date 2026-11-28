@@ -8,5 +8,8 @@ export const CREDIT_TIERS = [
 ] as const;
 
 export function creditLimitUsdc(savingsUsdc: number, multiplier: number): number {
-  return savingsUsdc > 0 ? Math.floor(savingsUsdc * multiplier * 100) / 100 : ONBOARDING_CAP_USDC;
+  if (savingsUsdc <= 0) return ONBOARDING_CAP_USDC;
+  // Enteros como el programa (unidades base × bps) para evitar 3 × 1.2 = 3.5999…
+  const units = Math.round(savingsUsdc * 1_000_000);
+  return Math.floor((units * Math.round(multiplier * 10_000)) / 10_000) / 1_000_000;
 }
