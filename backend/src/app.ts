@@ -3,6 +3,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { ZodError } from 'zod';
 import { env } from './config/env.js';
 import { creditRouter } from './routes/credit.routes.js';
+import { treasuryRouter } from './routes/treasury.routes.js';
 
 export const app = express();
 app.use(cors({ origin: env.CORS_ORIGIN }));
@@ -10,6 +11,7 @@ app.use(express.json());
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
 app.use('/api', creditRouter);
+app.use('/api/treasury', treasuryRouter);
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof ZodError) return res.status(400).json({ error: err.flatten() });

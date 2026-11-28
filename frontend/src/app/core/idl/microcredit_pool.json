@@ -406,6 +406,57 @@
       "args": []
     },
     {
+      "name": "pause_pool",
+      "discriminator": [
+        160,
+        15,
+        12,
+        189,
+        160,
+        0,
+        243,
+        245
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "pool_state"
+          ]
+        },
+        {
+          "name": "pool_state",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108,
+                  95,
+                  115,
+                  116,
+                  97,
+                  116,
+                  101
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "paused",
+          "type": "bool"
+        }
+      ]
+    },
+    {
       "name": "repay_loan",
       "discriminator": [
         224,
@@ -997,6 +1048,11 @@
       "code": 6013,
       "name": "MathOverflow",
       "msg": "Overflow aritmético"
+    },
+    {
+      "code": 6014,
+      "name": "Unauthorized",
+      "msg": "Solo la autoridad del pool puede ejecutar esta acción"
     }
   ],
   "types": [

@@ -6,8 +6,8 @@ import { DemoService } from '../../core/services/demo.service';
 import { SolanaProgramService } from '../../core/services/solana-program.service';
 import { WalletService } from '../../core/services/wallet.service';
 import { environment } from '../../../environments/environment';
+import { creditLimitUsdc } from '../../core/utils/credit-limit';
 
-const BASE_LIMIT_USDC = 50;
 const MAX_MULTIPLIER = 2.5;
 
 @Component({
@@ -35,9 +35,9 @@ export class BorrowerComponent implements OnInit {
   readonly savings = signal({ deposited: 0, locked: 0 });
   readonly interestRateBps = signal(500);
 
-  /** Estimación local: cupo base + hasta 2.5x del ahorro libre en Neoplus. */
-  readonly estimatedLimit = computed(
-    () => BASE_LIMIT_USDC + MAX_MULTIPLIER * Math.max(0, this.savings().deposited - this.savings().locked),
+  /** Igual que request_loan: 50 USDC sin ahorro, o hasta 2.5x del ahorro libre con score 90+. */
+  readonly estimatedLimit = computed(() =>
+    creditLimitUsdc(Math.max(0, this.savings().deposited - this.savings().locked), MAX_MULTIPLIER),
   );
   readonly gaugeColor = computed(() => {
     const score = this.evaluation()?.score ?? 0;

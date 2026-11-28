@@ -30,4 +30,6 @@ pub enum MicrocreditError {
     UserDefaulted,
     #[msg("Overflow aritmético")]
     MathOverflow,
+    #[msg("Solo la autoridad del pool puede ejecutar esta acción")]
+    Unauthorized,
 }

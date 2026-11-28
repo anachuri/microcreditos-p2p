@@ -21,7 +21,7 @@ Monorepo del proyecto para el Dev3pack Solana Hackathon (Build Station Argentina
 cd solana && npm install
 anchor keys sync   # genera tu propio program ID si no tenés target/deploy/microcredit_pool-keypair.json
 RUSTUP_TOOLCHAIN=nightly-2024-11-01 anchor build
-RUSTUP_TOOLCHAIN=nightly-2024-11-01 anchor test
+RUSTUP_TOOLCHAIN=nightly-2024-11-01 anchor test --provider.cluster localnet   # Anchor.toml apunta a devnet
 anchor deploy --provider.cluster devnet
 cp target/idl/microcredit_pool.json ../frontend/src/app/core/idl/
 
@@ -58,4 +58,15 @@ La app incluye un **Modo Demo (Devnet)** en la barra superior: autocompletar CUI
 | Score 75–89 | 1.8x ahorro libre |
 | Score 90–100 | 2.5x ahorro libre |
 
-El cupo se calcula como **Cupo Base BCRA/ARCA + hasta 2.5× del Ahorro en Neoplus**. El ahorro usado queda bloqueado (`locked_as_collateral`) hasta `repay_loan`, y la porción descubierta no puede superar el 5% de `total_liquidity`. El backend replica este límite leyendo `LenderPosition` para no firmar montos que el programa rechazaría.
+El límite on-chain es **50 USDC sin ahorro**, o **ahorro libre × multiplicador por score** (hasta 2.5×) con ahorro en Neoplus. El ahorro usado queda bloqueado (`locked_as_collateral`) hasta `repay_loan`, y la porción descubierta no puede superar el 5% de `total_liquidity`. El backend replica este límite leyendo `LenderPosition` para no firmar montos que el programa rechazaría.
+
+## Tesorería & Chanchito IA
+El ahorro se deposita con `deposit_liquidity` en el mismo pool: rinde la tasa del pool y queda como colateral parcial (`locked_as_collateral`) para los límites 1.2x/1.8x/2.5x.
+
+| Endpoint | Qué hace |
+|---|---|
+| `POST /api/treasury/parse-rule` | `{ walletAddress, naturalLanguageRule, currentUsdcBalance }` → regla JSON (`PERCENTAGE_ON_INFLOW`, `RECURRING_TARGET`, `AUTO_REPAY_SURPLUS`) con rendimiento estimado y línea de crédito. Usa el LLM si hay `LLM_API_KEY`; si no, un parser determinístico. |
+| `GET /api/treasury/check-inflow/:walletAddress?percentage=20&since=<unix>` | Busca transferencias entrantes de USDC al ATA (últimas 24 h por defecto) y devuelve la recomendación de `deposit_liquidity`. |
+
+El administrador puede pausar el pool con `pause_pool(true)` (bloquea depósitos y préstamos) y reanudarlo con `pause_pool(false)`.
+

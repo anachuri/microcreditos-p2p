@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { AnchorProvider, BN, Program, type Idl } from '@coral-xyz/anchor';
-import { getAssociatedTokenAddress } from '@solana/spl-token';
-import { Ed25519Program, PublicKey, SYSVAR_INSTRUCTIONS_PUBKEY } from '@solana/web3.js';
+import { TOKEN_PROGRAM_ID, getAssociatedTokenAddress } from '@solana/spl-token';
+import { Ed25519Program, PublicKey, SYSVAR_INSTRUCTIONS_PUBKEY, SystemProgram } from '@solana/web3.js';
 import bs58 from 'bs58';
 import idl from '../idl/microcredit_pool.json';
 import { environment } from '../../../environments/environment';
@@ -23,6 +23,13 @@ function buildAgentMessage(borrower: PublicKey, amount: BN, score: number, hash:
   ]);
 }
 
+/** Ahorro del usuario en el pool (LenderPosition). */
+export interface SavingsPosition {
+  depositedUsdc: number;
+  lockedUsdc: number;
+  availableUsdc: number;
+}
+
 export interface PoolMetrics {
   totalLiquidity: number;
   totalBorrowed: number;
@@ -34,6 +41,8 @@ export interface PoolMetrics {
 export class SolanaProgramService {
   private wallet = inject(WalletService);
   readonly lastTxSignature = signal<string | null>(null);
+  /** Compartido entre Tesorería y Pedir Crédito para recalcular el límite al depositar. */
+  readonly savings = signal<SavingsPosition | null>(null);
 
   private get program(): Program {
     const provider = new AnchorProvider(this.wallet.connection, this.wallet.provider as any, { commitment: 'confirmed' });
@@ -70,6 +79,23 @@ export class SolanaProgramService {
     }
   }
 
+  async refreshSavings(): Promise<SavingsPosition | null> {
+    const user = this.wallet.publicKey();
+    if (!user) {
+      this.savings.set(null);
+      return null;
+    }
+    try {
+      const pos: any = await (this.program.account as any)['lenderPosition'].fetch(this.pda('lender', user));
+      const deposited = pos.deposited.toNumber() / 10 ** USDC_DECIMALS;
+      const locked = pos.lockedAsCollateral.toNumber() / 10 ** USDC_DECIMALS;
+      this.savings.set({ depositedUsdc: deposited, lockedUsdc: locked, availableUsdc: Math.max(0, deposited - locked) });
+    } catch {
+      this.savings.set({ depositedUsdc: 0, lockedUsdc: 0, availableUsdc: 0 });
+    }
+    return this.savings();
+  }
+
   /** Cantidad de préstamos activos del pool (cuenta LoanAccount con status Active). */
   async fetchActiveLoanCount(): Promise<number> {
     try {
@@ -97,8 +123,16 @@ export class SolanaProgramService {
 
   async depositLiquidity(amountUsdc: number): Promise<string> {
     const lender = this.requireWallet();
+    // Cuentas explícitas: el resolver automático de Anchor entra en loop en el navegador.
     const sig = await this.program.methods['depositLiquidity'](toBaseUnits(amountUsdc))
-      .accounts({ lender, lenderToken: await this.userUsdcAta(lender) })
+      .accountsStrict({
+        ...this.poolAccounts(),
+        lender,
+        lenderPosition: this.pda('lender', lender),
+        lenderToken: await this.userUsdcAta(lender),
+        tokenProgram: TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
       .rpc();
     return this.done(sig);
   }
@@ -106,7 +140,13 @@ export class SolanaProgramService {
   async withdrawLiquidity(amountUsdc: number): Promise<string> {
     const lender = this.requireWallet();
     const sig = await this.program.methods['withdrawLiquidity'](toBaseUnits(amountUsdc))
-      .accounts({ lender, lenderToken: await this.userUsdcAta(lender) })
+      .accountsStrict({
+        ...this.poolAccounts(),
+        lender,
+        lenderPosition: this.pda('lender', lender),
+        lenderToken: await this.userUsdcAta(lender),
+        tokenProgram: TOKEN_PROGRAM_ID,
+      })
       .rpc();
     return this.done(sig);
   }
@@ -130,11 +170,15 @@ export class SolanaProgramService {
       new BN(evaluation.expiryTs),
       Array.from(signature),
     )
-      .accountsPartial({
+      .accountsStrict({
+        ...this.poolAccounts(),
+        ...this.loanAccounts(borrower),
         borrower,
         borrowerToken: await this.userUsdcAta(borrower),
         borrowerPosition: await this.borrowerPosition(borrower),
         instructionsSysvar: SYSVAR_INSTRUCTIONS_PUBKEY,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
       } as any)
       .preInstructions([ed25519Ix])
       .rpc();
@@ -144,13 +188,25 @@ export class SolanaProgramService {
   async repayLoan(): Promise<string> {
     const borrower = this.requireWallet();
     const sig = await this.program.methods['repayLoan']()
-      .accountsPartial({
+      .accountsStrict({
+        ...this.poolAccounts(),
+        ...this.loanAccounts(borrower),
+        reserveFund: this.pda('reserve_fund'),
         borrower,
         borrowerToken: await this.userUsdcAta(borrower),
         borrowerPosition: await this.borrowerPosition(borrower),
+        tokenProgram: TOKEN_PROGRAM_ID,
       } as any)
       .rpc();
     return this.done(sig);
+  }
+
+  private poolAccounts() {
+    return { poolState: this.pda('pool_state'), poolVault: this.pda('pool_vault') };
+  }
+
+  private loanAccounts(borrower: PublicKey) {
+    return { loanAccount: this.pda('loan', borrower), userReputation: this.pda('reputation', borrower) };
   }
 
   private requireWallet(): PublicKey {
@@ -161,7 +217,7 @@ export class SolanaProgramService {
 
   private async done(sig: string): Promise<string> {
     this.lastTxSignature.set(sig);
-    await this.wallet.refreshBalances();
+    await Promise.all([this.wallet.refreshBalances(), this.refreshSavings()]);
     return sig;
   }
 }

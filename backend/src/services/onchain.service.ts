@@ -2,7 +2,7 @@ import { Connection, PublicKey } from '@solana/web3.js';
 import { env } from '../config/env.js';
 import type { OnchainActivity } from '../types/credit.types.js';
 
-const connection = new Connection(env.SOLANA_RPC_URL, 'confirmed');
+export const connection = new Connection(env.SOLANA_RPC_URL, 'confirmed');
 const programId = new PublicKey(env.PROGRAM_ID);
 
 export async function getOnchainActivity(wallet: string): Promise<OnchainActivity> {
@@ -41,6 +41,15 @@ async function getAvailableSavingsUnits(owner: PublicKey): Promise<bigint> {
  * PoolState: discriminator(8) | authority(32) | agent(32) | mint(32) | total_liquidity(u64 @104) |
  * total_borrowed(u64) | interest_rate_bps(u16) | reserve_fund_balance(u64) | max_unsecured_bps(u16 @130) | ...
  */
+/** interest_rate_bps del pool (u16 @120); 500 si el pool no existe. */
+export async function getPoolInterestBps(): Promise<number> {
+  const [pool] = PublicKey.findProgramAddressSync([Buffer.from('pool_state')], programId);
+  const data = await programAccountData(pool, 122);
+  return data ? data.readUInt16LE(120) : 500;
+}
+
+export { getAvailableSavingsUnits };
+
 async function getMaxUnsecuredUnits(): Promise<bigint> {
   const [pool] = PublicKey.findProgramAddressSync([Buffer.from('pool_state')], programId);
   const data = await programAccountData(pool, 132);

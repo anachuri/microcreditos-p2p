@@ -48,4 +48,8 @@ pub mod microcredit_pool {
     pub fn liquidate_collateral(ctx: Context<LiquidateCollateral>) -> Result<()> {
         instructions::liquidate_collateral::handler(ctx)
     }
+
+    pub fn pause_pool(ctx: Context<PausePool>, paused: bool) -> Result<()> {
+        instructions::pause_pool::handler(ctx, paused)
+    }
 }

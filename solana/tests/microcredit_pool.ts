@@ -138,6 +138,36 @@ describe("microcredit_pool", () => {
     expect(Number((await getAccount(conn, poolVault)).amount)).to.eq(4_000_000_000);
   });
 
+  it("withdraw_liquidity devuelve errores semánticos", async () => {
+    const withdraw = (amount: BN) =>
+      program.methods
+        .withdrawLiquidity(amount)
+        .accounts({ lender: lender.publicKey, lenderToken: ata[lender.publicKey.toBase58()] })
+        .signers([lender])
+        .rpc();
+    await expectError(withdraw(new BN(0)), "InvalidAmount");
+    await expectError(withdraw(USDC(4_001)), "InsufficientLiquidity");
+  });
+
+  it("pause_pool: solo la autoridad pausa y el pool rechaza depósitos", async () => {
+    await expectError(
+      program.methods.pausePool(true).accounts({ authority: lender.publicKey }).signers([lender]).rpc(),
+      "Unauthorized",
+    );
+    await program.methods.pausePool(true).accounts({ authority: admin.publicKey }).rpc();
+    expect((await program.account.poolState.fetch(poolState)).isPaused).to.eq(true);
+    await expectError(
+      program.methods
+        .depositLiquidity(USDC(1))
+        .accounts({ lender: lender.publicKey, lenderToken: ata[lender.publicKey.toBase58()] })
+        .signers([lender])
+        .rpc(),
+      "PoolPaused",
+    );
+    await program.methods.pausePool(false).accounts({ authority: admin.publicKey }).rpc();
+    expect((await program.account.poolState.fetch(poolState)).isPaused).to.eq(false);
+  });
+
   it("request_loan rechaza firma de otra clave", async () => {
     await expectError(requestLoan(borrower, USDC(50), 70, { signer: Keypair.generate() }), "InvalidAgentSignature");
   });
