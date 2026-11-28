@@ -2,7 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { agentInfoHandler, evaluateCreditHandler } from '../controllers/credit.controller.js';
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024 } // < 4.5 MB, límite de body de Vercel });
 
 export const creditRouter = Router();
 creditRouter.post('/evaluate-credit', upload.single('arcaPdf'), evaluateCreditHandler);
