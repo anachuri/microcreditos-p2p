@@ -10,6 +10,8 @@ app.use(cors({ origin: env.CORS_ORIGIN }));
 app.use(express.json());
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
+// En Vercel "/" llega a la función en vez del index.html estático; el router de Angular vuelve a "/".
+app.get('/', (_req, res) => res.redirect(302, '/index.html'));
 app.use('/api', creditRouter);
 app.use('/api/treasury', treasuryRouter);
 
