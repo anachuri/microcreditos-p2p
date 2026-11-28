@@ -21,7 +21,9 @@ pub struct WithdrawLiquidity<'info> {
 pub fn handler(ctx: Context<WithdrawLiquidity>, amount: u64) -> Result<()> {
     let position = &mut ctx.accounts.lender_position;
     let available = position.deposited.saturating_sub(position.locked_as_collateral);
-    require!(amount > 0 && amount <= available, MicrocreditError::CollateralLocked);
+    require!(amount > 0, MicrocreditError::InvalidAmount);
+    require!(amount <= position.deposited, MicrocreditError::InsufficientLiquidity);
+    require!(amount <= available, MicrocreditError::CollateralLocked);
     require!(amount <= ctx.accounts.pool_vault.amount, MicrocreditError::InsufficientLiquidity);
 
     let seeds: &[&[u8]] = &[POOL_STATE_SEED, &[ctx.accounts.pool_state.bump]];

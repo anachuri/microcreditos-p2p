@@ -23,6 +23,13 @@ function buildAgentMessage(borrower: PublicKey, amount: BN, score: number, hash:
   ]);
 }
 
+/** Ahorro del usuario en el pool (LenderPosition). */
+export interface SavingsPosition {
+  depositedUsdc: number;
+  lockedUsdc: number;
+  availableUsdc: number;
+}
+
 export interface PoolMetrics {
   totalLiquidity: number;
   totalBorrowed: number;
@@ -34,6 +41,8 @@ export interface PoolMetrics {
 export class SolanaProgramService {
   private wallet = inject(WalletService);
   readonly lastTxSignature = signal<string | null>(null);
+  /** Compartido entre Tesorería y Pedir Crédito para recalcular el límite al depositar. */
+  readonly savings = signal<SavingsPosition | null>(null);
 
   private get program(): Program {
     const provider = new AnchorProvider(this.wallet.connection, this.wallet.provider as any, { commitment: 'confirmed' });
@@ -68,6 +77,23 @@ export class SolanaProgramService {
     } catch {
       return null;
     }
+  }
+
+  async refreshSavings(): Promise<SavingsPosition | null> {
+    const user = this.wallet.publicKey();
+    if (!user) {
+      this.savings.set(null);
+      return null;
+    }
+    try {
+      const pos: any = await (this.program.account as any)['lenderPosition'].fetch(this.pda('lender', user));
+      const deposited = pos.deposited.toNumber() / 10 ** USDC_DECIMALS;
+      const locked = pos.lockedAsCollateral.toNumber() / 10 ** USDC_DECIMALS;
+      this.savings.set({ depositedUsdc: deposited, lockedUsdc: locked, availableUsdc: Math.max(0, deposited - locked) });
+    } catch {
+      this.savings.set({ depositedUsdc: 0, lockedUsdc: 0, availableUsdc: 0 });
+    }
+    return this.savings();
   }
 
   async depositLiquidity(amountUsdc: number): Promise<string> {
@@ -136,7 +162,7 @@ export class SolanaProgramService {
 
   private async done(sig: string): Promise<string> {
     this.lastTxSignature.set(sig);
-    await this.wallet.refreshBalances();
+    await Promise.all([this.wallet.refreshBalances(), this.refreshSavings()]);
     return sig;
   }
 }

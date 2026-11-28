@@ -15,7 +15,7 @@ microcredit_pool = "GZnzjmWZyJvbFKeJkHGw2Z11333dyjFfHEUGqoEE9shr"
 url = "https://api.apr.dev"
 
 [provider]
-cluster = "Localnet"
+cluster = "Devnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]

@@ -1,5 +1,20 @@
 <h1 class="mb-6 text-2xl font-bold">Pedir Crédito</h1>
 
+<section class="mb-6 rounded bg-slate-900 p-4">
+  <p class="text-sm text-slate-400">
+    Ahorro libre en el pool: <strong class="text-slate-100">{{ availableSavings() | number: '1.0-2' }} USDC</strong>
+    @if (currentTier(); as tier) { · tu multiplicador: <strong class="text-emerald-400">{{ tier.multiplier }}×</strong> (hasta {{ tier.limitUsdc | number: '1.0-2' }} USDC) }
+  </p>
+  <div class="mt-2 flex flex-wrap gap-2 text-xs">
+    @for (t of creditTiers(); track t.minScore) {
+      <span class="rounded-full px-3 py-1" [class]="currentTier()?.minScore === t.minScore ? 'bg-emerald-700' : 'bg-slate-800'">
+        Score {{ t.minScore }}+ · {{ t.multiplier }}× · {{ t.limitUsdc | number: '1.0-2' }} USDC
+      </span>
+    }
+  </div>
+  <p class="mt-2 text-xs text-slate-500">Depositá desde Tesorería &amp; Chanchito IA para subir tu límite. Sin ahorro, el tope es 50 USDC.</p>
+</section>
+
 <div class="grid gap-6 md:grid-cols-2">
   <form class="space-y-4 rounded bg-slate-900 p-6" (ngSubmit)="analyze()">
     <label class="block">

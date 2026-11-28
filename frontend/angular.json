@@ -15,7 +15,7 @@
             "outputPath": "dist/microcredit-frontend",
             "index": "src/index.html",
             "browser": "src/main.ts",
-            "polyfills": ["zone.js"],
+            "polyfills": ["zone.js", "src/polyfills.ts"],
             "tsConfig": "tsconfig.app.json",
             "styles": ["src/styles.css"],
             "allowedCommonJsDependencies": ["bn.js", "bs58", "buffer", "borsh", "@solana/buffer-layout", "jayson", "rpc-websockets"]
