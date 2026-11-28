@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { AnchorProvider, BN, Program, type Idl } from '@coral-xyz/anchor';
-import { TOKEN_PROGRAM_ID, getAssociatedTokenAddress } from '@solana/spl-token';
+import { TOKEN_PROGRAM_ID, createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddress } from '@solana/spl-token';
 import { Ed25519Program, PublicKey, SYSVAR_INSTRUCTIONS_PUBKEY, SystemProgram } from '@solana/web3.js';
 import bs58 from 'bs58';
 import idl from '../idl/microcredit_pool.json';
@@ -59,6 +59,11 @@ export class SolanaProgramService {
     const position = this.pda('lender', user);
     const info = await this.wallet.connection.getAccountInfo(position);
     return info?.owner.equals(this.program.programId) ? position : null;
+  }
+
+  /** Crea la cuenta USDC del usuario si todavía no existe (primer préstamo sin haber recibido USDC). */
+  private createUsdcAtaIx(user: PublicKey, ata: PublicKey) {
+    return createAssociatedTokenAccountIdempotentInstruction(user, ata, user, new PublicKey(environment.usdcMint));
   }
 
   private async userUsdcAta(user: PublicKey): Promise<PublicKey> {
@@ -154,6 +159,7 @@ export class SolanaProgramService {
   /** Arma [Ed25519SigVerify(agente), request_loan] en la misma transacción. */
   async requestLoan(evaluation: CreditEvaluation, agentPublicKey: string): Promise<string> {
     const borrower = this.requireWallet();
+    const borrowerToken = await this.userUsdcAta(borrower);
     const signature = bs58.decode(evaluation.signature);
     const hashBytes = Buffer.from(evaluation.verificationHash.replace(/^0x/, ''), 'hex');
     const hash = Array.from(hashBytes);
@@ -174,13 +180,13 @@ export class SolanaProgramService {
         ...this.poolAccounts(),
         ...this.loanAccounts(borrower),
         borrower,
-        borrowerToken: await this.userUsdcAta(borrower),
+        borrowerToken,
         borrowerPosition: await this.borrowerPosition(borrower),
         instructionsSysvar: SYSVAR_INSTRUCTIONS_PUBKEY,
         tokenProgram: TOKEN_PROGRAM_ID,
         systemProgram: SystemProgram.programId,
       } as any)
-      .preInstructions([ed25519Ix])
+      .preInstructions([this.createUsdcAtaIx(borrower, borrowerToken), ed25519Ix])
       .rpc();
     return this.done(sig);
   }

@@ -1,0 +1,6 @@
+solana/
+**/node_modules
+frontend/.angular
+**/dist
+**/.env
+backend/public/

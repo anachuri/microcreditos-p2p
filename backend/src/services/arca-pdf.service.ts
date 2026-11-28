@@ -1,4 +1,5 @@
-import pdf from 'pdf-parse';
+// lib/ evita el modo debug de pdf-parse/index.js, que lee un PDF de prueba al importarse sin module.parent.
+import pdf from 'pdf-parse/lib/pdf-parse.js';
 import type { ArcaReport } from '../types/credit.types.js';
 
 /** Capa 2: extrae categoría/actividad de la constancia de Monotributo (en memoria, sin persistir). */

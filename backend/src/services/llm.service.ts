@@ -1,4 +1,4 @@
-import OpenAI from 'openai';
+import { OpenAI } from 'openai';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import type { ParsedIntent } from '../types/treasury.types.js';

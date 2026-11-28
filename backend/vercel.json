@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/((?!api/|health|index.html).+)",
+      "destination": "/index.html"
+    }
+  ]
+}
