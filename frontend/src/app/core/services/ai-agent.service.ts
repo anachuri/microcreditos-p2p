@@ -18,6 +18,9 @@ export interface CreditEvaluation {
 
 export interface EvaluateCreditRequest {
   cuit: string;
+  countryCode?: string;
+  documentCountry?: string;
+  kycToken?: string;
   walletAddress: string;
   requestedAmountUsdc: number;
   consentAccepted: boolean;
@@ -31,6 +34,10 @@ export class AiAgentService {
   evaluateCredit(req: EvaluateCreditRequest): Promise<CreditEvaluation> {
     const form = new FormData();
     form.append('cuit', req.cuit);
+    form.append('taxId', req.cuit);
+    if (req.countryCode) form.append('countryCode', req.countryCode);
+    if (req.documentCountry) form.append('documentCountry', req.documentCountry);
+    if (req.kycToken) form.append('kycToken', req.kycToken);
     form.append('walletAddress', req.walletAddress);
     form.append('requestedAmountUsdc', String(req.requestedAmountUsdc));
     form.append('consentAccepted', String(req.consentAccepted));

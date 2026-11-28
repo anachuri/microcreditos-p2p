@@ -3,6 +3,7 @@ import { Component, OnInit, computed, effect, inject, signal } from '@angular/co
 import { FormsModule } from '@angular/forms';
 import { AiAgentService, CreditEvaluation } from '../../core/services/ai-agent.service';
 import { DemoService } from '../../core/services/demo.service';
+import { CountryCode, DocumentType, JURISDICTIONS, KycApproval, KycService } from '../../core/services/kyc.service';
 import { SolanaProgramService } from '../../core/services/solana-program.service';
 import { WalletService } from '../../core/services/wallet.service';
 import { environment } from '../../../environments/environment';
@@ -21,6 +22,103 @@ export class BorrowerComponent implements OnInit {
   private agent = inject(AiAgentService);
   private program = inject(SolanaProgramService);
   private demo = inject(DemoService);
+  private kyc = inject(KycService);
+
+  readonly jurisdictions = JURISDICTIONS;
+  countryCode: CountryCode = 'AR';
+  documentCountry = '';
+  /** Estado del paso 1: la identidad fiscal solo se vincula a la wallet después de KYC + liveness. */
+  readonly kycApproval = signal<KycApproval | null>(null);
+  readonly kycSessionId = signal<string | null>(null);
+  readonly kycBusy = signal(false);
+  readonly kycError = signal<string | null>(null);
+  demoDoc = { type: 'NATIONAL_ID' as DocumentType, number: '', firstName: '', lastName: '', dateOfBirth: '', liveness: 0.93, legalRep: '' };
+
+  /** CNPJ (BR) o RFC de empresa (MX): el KYC del representante legal debe estar vinculado a la empresa. */
+  get needsLegalRep(): boolean {
+    const d = this.cuit.replace(/\D/g, '');
+    return (this.countryCode === 'BR' && d.length === 14) || (this.countryCode === 'MX' && this.cuit.trim().length === 12);
+  }
+
+  get jurisdiction() {
+    return this.jurisdictions.find((j) => j.code === this.countryCode)!;
+  }
+
+  /** Sugiere el número de documento a partir del identificador fiscal (útil para la demo). */
+  private suggestedDocNumber(): string {
+    const d = this.cuit.replace(/\D/g, '');
+    switch (this.countryCode) {
+      case 'AR': return d.slice(2, 10);
+      case 'BO': return d.slice(0, Math.max(0, d.length - 3)) || d;
+      case 'CO': return d.length > 6 ? d.slice(0, -1) : d;
+      case 'BR': return d.length === 11 ? d : '';
+      case 'GLOBAL': return this.cuit.toUpperCase();
+      default: return '';
+    }
+  }
+
+  onIdentityChange() {
+    this.kycApproval.set(null);
+    this.kycSessionId.set(null);
+    this.kycError.set(null);
+    const pk = this.wallet.publicKey();
+    const token = pk && this.cuit ? localStorage.getItem(this.kyc.tokenKey(pk.toBase58(), this.countryCode, this.cuit)) : null;
+    if (token) this.kycApproval.set({ verified: true, verificationHash: '', kycToken: token, binding: 'exists' });
+  }
+
+  async startKyc() {
+    const pk = this.wallet.publicKey();
+    if (!pk) return this.kycError.set('Conectá tu billetera primero');
+    await this.kycGuard(async () => {
+      const session = await this.kyc.startSession({
+        walletAddress: pk.toBase58(),
+        countryCode: this.countryCode,
+        taxId: this.cuit,
+        documentCountry: this.countryCode === 'GLOBAL' ? this.documentCountry.toUpperCase() : undefined,
+      });
+      if (session.verificationUrl) window.open(session.verificationUrl, '_blank');
+      this.kycSessionId.set(session.sessionId);
+      this.demoDoc.number = this.suggestedDocNumber();
+      this.demoDoc.type = this.countryCode === 'GLOBAL' ? 'PASSPORT' : 'NATIONAL_ID';
+    });
+  }
+
+  async completeDemoKyc(approve: boolean) {
+    const pk = this.wallet.publicKey();
+    const sessionId = this.kycSessionId();
+    if (!pk || !sessionId) return;
+    await this.kycGuard(async () => {
+      const d = this.demoDoc;
+      const approval = await this.kyc.completeDemo(sessionId, {
+        status: approve ? 'APPROVED' : 'DECLINED',
+        livenessScore: Number(d.liveness),
+        document: {
+          type: d.type,
+          country: this.countryCode === 'GLOBAL' ? this.documentCountry.toUpperCase() : this.countryCode,
+          number: d.number,
+          firstName: d.firstName || undefined,
+          lastName: d.lastName || undefined,
+          dateOfBirth: d.dateOfBirth || undefined,
+        },
+        legalRepresentativeOf: d.legalRep ? [d.legalRep] : undefined,
+      });
+      localStorage.setItem(this.kyc.tokenKey(pk.toBase58(), this.countryCode, this.cuit), approval.kycToken);
+      this.kycApproval.set(approval);
+      this.kycSessionId.set(null);
+    });
+  }
+
+  private async kycGuard(fn: () => Promise<void>) {
+    this.kycBusy.set(true);
+    this.kycError.set(null);
+    try {
+      await fn();
+    } catch (e: any) {
+      this.kycError.set(e?.error?.message ?? e?.error?.error ?? e?.message ?? 'Error en la verificación');
+    } finally {
+      this.kycBusy.set(false);
+    }
+  }
 
   cuit = '';
   requestedAmount = 100;
@@ -84,6 +182,9 @@ export class BorrowerComponent implements OnInit {
       this.evaluation.set(
         await this.agent.evaluateCredit({
           cuit: this.cuit,
+          countryCode: this.countryCode,
+          documentCountry: this.countryCode === 'GLOBAL' ? this.documentCountry.toUpperCase() : undefined,
+          kycToken: this.kycApproval()?.kycToken,
           walletAddress: pk.toBase58(),
           requestedAmountUsdc: this.requestedAmount,
           consentAccepted: this.consent,
@@ -117,7 +218,7 @@ export class BorrowerComponent implements OnInit {
     try {
       await fn();
     } catch (e: any) {
-      this.error.set(e?.error?.error ?? e?.message ?? 'Error inesperado');
+      this.error.set(e?.error?.message ?? e?.error?.error ?? e?.message ?? 'Error inesperado');
     } finally {
       this.busy.set(false);
     }
