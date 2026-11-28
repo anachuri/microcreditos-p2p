@@ -7,8 +7,7 @@ export interface CountryConfig {
   taxIdLabel: string;
   taxIdPlaceholder: string;
   taxIdMaxLength: number;
-  /** null = tax ID opcional (freelancer global). */
-  taxIdPattern: RegExp | null;
+  taxIdPattern: RegExp;
   taxIdHint: string;
   pdfLabel: string;
   consentTitle: string;
@@ -92,11 +91,11 @@ export const COUNTRIES: CountryConfig[] = [
     code: 'GLOBAL',
     flag: '🌎',
     name: 'Global / Web3 Freelancer',
-    taxIdLabel: 'Tax ID / Wallet Alias (Opcional)',
-    taxIdPlaceholder: 'FREELANCER-GLOBAL',
-    taxIdMaxLength: 40,
-    taxIdPattern: null,
-    taxIdHint: 'Scoring basado 100% en historial on-chain en Solana, facturas internacionales en PDF y ahorro en Chanchito IA.',
+    taxIdLabel: 'N.º de Pasaporte / ID Nacional',
+    taxIdPlaceholder: 'C01X00T47',
+    taxIdMaxLength: 20,
+    taxIdPattern: /^[A-Z0-9]{5,20}$/i,
+    taxIdHint: 'Se verifica con tu documento + selfie. Scoring con historial on-chain en Solana, facturas internacionales en PDF y ahorro en Chanchito IA.',
     pdfLabel: 'Facturas internacionales (PDF, opcional)',
     consentTitle: 'Consentimiento de datos.',
     consentText: 'Autorizo la evaluación automatizada de mi actividad on-chain y mis documentos por el Agente IA.',

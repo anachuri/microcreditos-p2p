@@ -35,7 +35,7 @@
       <span class="label-dark">País / Jurisdicción fiscal</span>
       <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="País / Jurisdicción fiscal">
         @for (c of countries; track c.code) {
-          <button type="button" (click)="country = c.code"
+          <button type="button" (click)="country = c.code; onIdentityChange()"
                   class="rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all duration-200"
                   [ngClass]="country === c.code
                     ? 'border-mint/60 bg-mint/10 text-mint shadow-glow'
@@ -48,13 +48,56 @@
 
     <label class="block">
       <span class="label-dark">{{ selectedCountry().taxIdLabel }}</span>
-      <input name="taxId" [(ngModel)]="taxId" [attr.maxlength]="selectedCountry().taxIdMaxLength"
+      <input name="taxId" [(ngModel)]="taxId" (ngModelChange)="onIdentityChange()" [attr.maxlength]="selectedCountry().taxIdMaxLength"
              class="input-dark" [placeholder]="selectedCountry().taxIdPlaceholder"
-             [required]="selectedCountry().taxIdPattern !== null" />
+             required />
       <span class="mt-1 block text-xs" [ngClass]="taxId && !taxIdValid() ? 'text-ember' : 'text-slate-500'">
         {{ taxId && !taxIdValid() ? 'Formato inválido para ' + selectedCountry().name + '.' : selectedCountry().taxIdHint }}
       </span>
     </label>
+    @if (country === 'GLOBAL') {
+      <label class="block">
+        <span class="label-dark">País emisor del documento (ISO, ej. DE)</span>
+        <input name="documentCountry" [(ngModel)]="documentCountry" (ngModelChange)="onIdentityChange()" maxlength="2" class="input-dark uppercase" placeholder="DE" />
+      </label>
+    }
+
+    <!-- KYC + Liveness: Proof of Ownership antes de vincular identidad ↔ wallet -->
+    <div class="glass-card-inner p-4" [class.border-mint]="kycApproval()">
+      @if (kycApproval()) {
+        <p class="flex items-center gap-2 text-sm font-semibold text-mint">✓ Identidad verificada (Documento + Selfie)</p>
+        <p class="mt-1 text-xs text-slate-500">Tu {{ jurisdiction.taxIdLabel }} quedó vinculado a esta billetera. On-chain solo viaja un hash.</p>
+      } @else if (kycSessionId()) {
+        <p class="mb-3 text-sm font-semibold text-sol-soft">Simulador KYC (Devnet) · {{ jurisdiction.docLabel }} + prueba de vida</p>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <select name="docType" [(ngModel)]="demoDoc.type" class="input-dark">
+            <option value="NATIONAL_ID">ID Nacional</option><option value="PASSPORT">Pasaporte</option><option value="DRIVERS_LICENSE">Licencia</option>
+          </select>
+          <input name="docNumber" [(ngModel)]="demoDoc.number" class="input-dark" placeholder="N.º de documento leído" />
+          @if (country === 'MX') {
+            <input name="firstName" [(ngModel)]="demoDoc.firstName" class="input-dark" placeholder="Nombre(s)" />
+            <input name="lastName" [(ngModel)]="demoDoc.lastName" class="input-dark" placeholder="Apellido paterno y materno" />
+            <input name="dob" type="date" [(ngModel)]="demoDoc.dateOfBirth" class="input-dark" />
+          }
+          @if (needsLegalRep) {
+            <input name="legalRep" [(ngModel)]="demoDoc.legalRep" class="input-dark" placeholder="CNPJ/RFC donde sos representante legal" />
+          }
+        </div>
+        <label class="mt-3 block text-xs text-slate-400">Liveness score: <strong class="text-slate-200">{{ demoDoc.liveness }}</strong> (mínimo 0.85)
+          <input name="liveness" type="range" min="0" max="1" step="0.01" [(ngModel)]="demoDoc.liveness" class="slider-mint mt-1" />
+        </label>
+        <div class="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" class="btn-primary" [disabled]="kycBusy()" (click)="completeDemoKyc(true)">Aprobar escaneo + selfie</button>
+          <button type="button" class="btn-ghost" [disabled]="kycBusy()" (click)="completeDemoKyc(false)">Rechazar</button>
+        </div>
+      } @else {
+        <p class="mb-3 text-xs text-slate-400">Para evitar suplantaciones, verificamos que el {{ jurisdiction.taxIdLabel }} sea tuyo con tu {{ jurisdiction.docLabel }} y una selfie en vivo.</p>
+        <button type="button" class="btn-violet w-full" [disabled]="kycBusy() || !wallet.connected() || !taxIdValid()" (click)="startKyc()">
+          {{ kycBusy() ? 'Iniciando…' : 'Verificar identidad (Documento + Selfie)' }}
+        </button>
+      }
+      @if (kycError()) { <p class="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{{ kycError() }}</p> }
+    </div>
 
     <!-- Simulador interactivo -->
     <div class="glass-card-inner p-4">
@@ -89,7 +132,7 @@
       </span>
     </label>
 
-    <button type="submit" class="btn-violet w-full" [disabled]="!consent || !taxIdValid() || busy()">
+    <button type="submit" class="btn-violet w-full" [disabled]="!consent || !taxIdValid() || busy() || !kycApproval()">
       @if (analyzing()) { Evaluando con Agente IA… } @else { Analizar con Agente IA }
     </button>
     @if (error()) { <p class="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">{{ error() }}</p> }

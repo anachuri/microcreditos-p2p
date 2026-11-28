@@ -21,6 +21,9 @@ export interface CreditEvaluation {
 export interface EvaluateCreditRequest {
   countryCode: CountryCode;
   taxId: string;
+  /** País emisor del documento (solo GLOBAL). */
+  documentCountry?: string;
+  kycToken?: string;
   walletAddress: string;
   requestedAmount: number;
   consentAccepted: boolean;
@@ -35,6 +38,8 @@ export class AiAgentService {
     const form = new FormData();
     form.append('countryCode', req.countryCode);
     form.append('taxId', req.taxId);
+    if (req.documentCountry) form.append('documentCountry', req.documentCountry);
+    if (req.kycToken) form.append('kycToken', req.kycToken);
     form.append('walletAddress', req.walletAddress);
     form.append('requestedAmount', String(req.requestedAmount));
     form.append('consentAccepted', String(req.consentAccepted));
