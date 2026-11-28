@@ -1,3 +1,4 @@
+import path from 'node:path';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
@@ -14,11 +15,16 @@ app.use(cors({ origin: env.CORS_ORIGIN }));
 app.use(express.json({ verify: (req, _res, buf) => ((req as { rawBody?: Buffer }).rawBody = buf) }));
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
-// En Vercel "/" llega a la función en vez del index.html estático; el router de Angular vuelve a "/".
-app.get('/', (_req, res) => res.redirect(302, '/index.html'));
 app.use('/api', creditRouter);
 app.use('/api/treasury', treasuryRouter);
 app.use('/api/kyc', kycRouter);
+
+// Frontend Angular compilado por `npm run build:web`; en Vercel se incluye en la función (vercel.json).
+const webRoot = path.join(process.cwd(), 'public');
+app.use(express.static(webRoot));
+app.get(/^\/(?!api\/|health$).*/, (_req, res, next) =>
+  res.sendFile(path.join(webRoot, 'index.html'), (err) => err && next()),
+);
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof KycError) return res.status(err.status).json({ code: err.code, message: err.message });
