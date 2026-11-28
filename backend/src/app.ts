@@ -20,6 +20,8 @@ app.use('/api/treasury', treasuryRouter);
 app.use('/api/kyc', kycRouter);
 
 // Frontend Angular compilado por `npm run build:web`; en Vercel se incluye en la función (vercel.json).
+// En Vercel public/ lo sirve la CDN y "/" llega a la función: se redirige al index.html estático.
+if (process.env.VERCEL) app.get('/', (_req, res) => res.redirect(302, '/index.html'));
 const webRoot = path.join(process.cwd(), 'public');
 app.use(express.static(webRoot));
 app.get(/^\/(?!api\/|health$).*/, (_req, res, next) =>
