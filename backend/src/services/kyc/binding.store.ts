@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 
 export interface IdentityBinding {
   verificationHash: string;
@@ -29,7 +29,16 @@ export class BindingStore {
     const current = this.byHash.get(binding.verificationHash);
     if (current) return current.walletAddress === binding.walletAddress ? 'exists' : 'conflict';
     this.byHash.set(binding.verificationHash, { ...binding, boundAt: Date.now() });
-    if (this.file) writeFileSync(this.file, JSON.stringify([...this.byHash.values()], null, 2));
+    if (this.file) {
+      try {
+        // Escritura atómica: un corte a mitad de camino no deja el archivo ilegible.
+        writeFileSync(`${this.file}.tmp`, JSON.stringify([...this.byHash.values()], null, 2));
+        renameSync(`${this.file}.tmp`, this.file);
+      } catch (err) {
+        this.byHash.delete(binding.verificationHash);
+        throw err;
+      }
+    }
     return 'created';
   }
 }
