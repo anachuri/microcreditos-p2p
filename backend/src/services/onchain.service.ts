@@ -7,23 +7,43 @@ const programId = new PublicKey(env.PROGRAM_ID);
 
 export async function getOnchainActivity(wallet: string): Promise<OnchainActivity> {
   const owner = new PublicKey(wallet);
-  const [sigs, availableSavingsUsdc] = await Promise.all([
+  const [sigs, availableSavingsUnits, maxUnsecuredUnits] = await Promise.all([
     connection.getSignaturesForAddress(owner, { limit: 1000 }),
-    getAvailableSavingsUsdc(owner),
+    getAvailableSavingsUnits(owner),
+    getMaxUnsecuredUnits(),
   ]);
   return {
     txCount: sigs.length,
     firstTxTimestamp: sigs.at(-1)?.blockTime ?? undefined,
-    availableSavingsUsdc,
+    availableSavingsUnits,
+    maxUnsecuredUnits,
   };
 }
 
+/** Devuelve los datos solo si la cuenta es del programa (ignora PDAs prefondeadas por terceros). */
+async function programAccountData(address: PublicKey, minLength: number): Promise<Buffer | null> {
+  const info = await connection.getAccountInfo(address);
+  if (!info || !info.owner.equals(programId) || info.data.length < minLength) return null;
+  return info.data;
+}
+
 /** LenderPosition: discriminator(8) | owner(32) | deposited(u64) | locked_as_collateral(u64) | bump(u8). */
-async function getAvailableSavingsUsdc(owner: PublicKey): Promise<number> {
+async function getAvailableSavingsUnits(owner: PublicKey): Promise<bigint> {
   const [position] = PublicKey.findProgramAddressSync([Buffer.from('lender'), owner.toBuffer()], programId);
-  const info = await connection.getAccountInfo(position);
-  if (!info) return 0;
-  const deposited = info.data.readBigUInt64LE(40);
-  const locked = info.data.readBigUInt64LE(48);
-  return Number(deposited - locked) / 1_000_000;
+  const data = await programAccountData(position, 57);
+  if (!data) return 0n;
+  const deposited = data.readBigUInt64LE(40);
+  const locked = data.readBigUInt64LE(48);
+  return deposited > locked ? deposited - locked : 0n;
+}
+
+/**
+ * PoolState: discriminator(8) | authority(32) | agent(32) | mint(32) | total_liquidity(u64 @104) |
+ * total_borrowed(u64) | interest_rate_bps(u16) | reserve_fund_balance(u64) | max_unsecured_bps(u16 @130) | ...
+ */
+async function getMaxUnsecuredUnits(): Promise<bigint> {
+  const [pool] = PublicKey.findProgramAddressSync([Buffer.from('pool_state')], programId);
+  const data = await programAccountData(pool, 132);
+  if (!data) return 0n;
+  return (data.readBigUInt64LE(104) * BigInt(data.readUInt16LE(130))) / 10_000n;
 }

@@ -9,7 +9,7 @@ import type { CreditEvaluation } from './ai-agent.service';
 import { WalletService } from './wallet.service';
 
 const USDC_DECIMALS = 6;
-const toBaseUnits = (usdc: number) => new BN(Math.floor(usdc * 10 ** USDC_DECIMALS));
+const toBaseUnits = (usdc: number) => new BN(Math.round(usdc * 10 ** USDC_DECIMALS));
 
 /** Debe coincidir con utils/ed25519.rs::build_agent_message del programa. */
 function buildAgentMessage(borrower: PublicKey, amount: BN, score: number, hash: Buffer, expiryTs: number): Uint8Array {
@@ -47,7 +47,8 @@ export class SolanaProgramService {
   /** PDA del ahorro del usuario en el pool, o null si nunca depositó (colateral opcional). */
   private async borrowerPosition(user: PublicKey): Promise<PublicKey | null> {
     const position = this.pda('lender', user);
-    return (await this.wallet.connection.getAccountInfo(position)) ? position : null;
+    const info = await this.wallet.connection.getAccountInfo(position);
+    return info?.owner.equals(this.program.programId) ? position : null;
   }
 
   private async userUsdcAta(user: PublicKey): Promise<PublicKey> {
