@@ -57,13 +57,18 @@ export class BorrowerComponent implements OnInit {
     }
   }
 
+  private identityKey = '';
+
   onIdentityChange() {
+    // Reformatear el mismo identificador (p. ej. agregar guiones) no cambia la identidad.
+    const key = `${this.countryCode}:${this.documentCountry.toUpperCase()}:${this.cuit.toUpperCase().replace(/[^A-Z0-9]/g, '')}`;
+    if (key === this.identityKey) return;
+    this.identityKey = key;
     this.kycApproval.set(null);
     this.kycSessionId.set(null);
     this.kycError.set(null);
     // Una oferta evaluada para otra identidad no debe quedar disponible.
     this.evaluation.set(null);
-    this.loanTx.set(null);
     const pk = this.wallet.publicKey();
     const key = pk && this.cuit ? this.kyc.tokenKey(pk.toBase58(), this.countryCode, this.cuit) : null;
     const token = key ? localStorage.getItem(key) : null;
