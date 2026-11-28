@@ -10,6 +10,9 @@ const CIRCLE_DEVNET_USDC = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";
 async function main() {
   const [agentArg, mintArg = CIRCLE_DEVNET_USDC, bpsArg = "500"] = process.argv.slice(2);
   if (!agentArg) throw new Error("Falta AGENT_PUBKEY");
+  if (!/^\d+$/.test(bpsArg) || Number(bpsArg) > 10_000) {
+    throw new Error(`INTEREST_BPS debe ser un entero entre 0 y 10000 (500 = 5%), recibido: ${bpsArg}`);
+  }
   anchor.setProvider(anchor.AnchorProvider.env());
   const program = anchor.workspace.MicrocreditPool as anchor.Program<MicrocreditPool>;
   const [poolState] = PublicKey.findProgramAddressSync([Buffer.from("pool_state")], program.programId);
