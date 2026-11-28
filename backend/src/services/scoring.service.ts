@@ -24,7 +24,8 @@ export function onchainCreditLimitUnits(score: number, savingsUnits: bigint, max
 
 export async function evaluateCredit(input: EvaluateCreditInput): Promise<CreditEvaluation> {
   const [bcra, onchain, arca] = await Promise.all([
-    getBcraReport(input.cuit),
+    // La Central de Deudores del BCRA solo aplica a identidades argentinas.
+    (input.countryCode ?? 'AR') === 'AR' ? getBcraReport(input.cuit) : Promise.resolve({ situacion: 1, totalDeudaPesos: 0, chequesRechazados: 0, entidades: [], fromCache: false }),
     getOnchainActivity(input.walletAddress),
     input.arcaPdf ? parseArcaPdf(input.arcaPdf) : Promise.resolve(undefined),
   ]);

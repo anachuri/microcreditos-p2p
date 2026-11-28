@@ -2,6 +2,7 @@ export type RiskLevel = 'BAJO' | 'MEDIO' | 'ALTO' | 'RECHAZADO';
 
 export interface EvaluateCreditInput {
   cuit: string;
+  countryCode?: string;
   walletAddress: string;
   requestedAmountUsdc: number;
   consentAccepted: boolean;
