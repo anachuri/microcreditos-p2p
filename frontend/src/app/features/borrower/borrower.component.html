@@ -1,46 +1,163 @@
-<h1 class="mb-6 text-2xl font-bold">Pedir Crédito</h1>
+<header class="relative mb-8">
+  <div class="glow-violet"></div>
+  <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-sol-soft">Crédito inteligente</p>
+  <h1 class="mb-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Pedí tu crédito en <span class="text-gradient-mint">USDC</span></h1>
+  <p class="max-w-2xl text-sm text-slate-400">
+    Sin banco, sin sobregarantías. El Agente IA evalúa tu historial BCRA/ARCA y el desembolso llega a tu billetera en segundos.
+  </p>
+</header>
 
-<div class="grid gap-6 md:grid-cols-2">
-  <form class="space-y-4 rounded bg-slate-900 p-6" (ngSubmit)="analyze()">
-    <label class="block">
-      <span class="text-slate-400">CUIT / CUIL</span>
-      <input name="cuit" [(ngModel)]="cuit" maxlength="11" class="w-full rounded bg-slate-800 p-2" placeholder="20123456789" required />
-    </label>
-    <label class="block">
-      <span class="text-slate-400">Monto solicitado (USDC)</span>
-      <input name="amount" type="number" min="1" [(ngModel)]="requestedAmount" class="w-full rounded bg-slate-800 p-2" />
-    </label>
-    <label class="block">
-      <span class="text-slate-400">Constancia Monotributo / Mis Comprobantes ARCA (PDF, opcional)</span>
-      <input type="file" accept="application/pdf" (change)="onFile($event)" class="w-full text-sm" />
-    </label>
-    <label class="flex items-start gap-2 text-sm">
-      <input name="consent" type="checkbox" [(ngModel)]="consent" class="mt-1" />
+<!-- Stepper de 3 pasos -->
+<ol class="mb-8 grid gap-3 sm:grid-cols-3">
+  @for (s of steps; track s.n) {
+    <li class="glass-card-inner flex items-center gap-3 p-4 transition-colors duration-300"
+        [ngClass]="step() >= s.n ? 'border-mint/40 bg-mint/[0.04]' : ''">
+      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors duration-300"
+            [ngClass]="step() >= s.n ? 'bg-mint text-obsidian' : 'bg-white/10 text-slate-400'">
+        {{ step() > s.n ? '✓' : s.n }}
+      </span>
       <span>
-        Presto consentimiento expreso (Ley 25.326) para la consulta de mis datos crediticios en BCRA/ARCA y su
-        evaluación automatizada. Mis datos personales no se almacenan on-chain.
+        <span class="block text-sm font-semibold">{{ s.title }}</span>
+        <span class="block text-xs text-slate-500">{{ s.desc }}</span>
+      </span>
+    </li>
+  }
+</ol>
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <!-- Paso 1: Identidad + Simulador -->
+  <form class="glass-card relative space-y-5 p-6" (ngSubmit)="analyze()">
+    <div class="glow-mint opacity-20"></div>
+    <h2 class="text-lg font-semibold">Tus datos</h2>
+
+    <label class="block">
+      <span class="label-dark">CUIT / CUIL</span>
+      <input name="cuit" [(ngModel)]="cuit" maxlength="11" class="input-dark" placeholder="20123456789" required />
+      <span class="mt-1 block text-xs text-slate-500">Solo números, sin guiones. Tus datos no se guardan on-chain.</span>
+    </label>
+
+    <!-- Simulador interactivo -->
+    <div class="glass-card-inner p-4">
+      <div class="mb-3 flex items-end justify-between">
+        <span class="label-dark !mb-0">¿Cuánto necesitás?</span>
+        <span class="text-2xl font-extrabold text-mint">{{ requestedAmount }} <span class="text-sm font-medium text-slate-400">USDC</span></span>
+      </div>
+      <input name="amount" type="range" min="10" max="500" step="10" [(ngModel)]="requestedAmount" class="slider-mint" />
+      <div class="mt-1 flex justify-between text-[10px] text-slate-500"><span>10</span><span>500 Dólares Digitales (USDC)</span></div>
+      <p class="mt-3 rounded-xl border border-white/[0.06] bg-obsidian/60 px-3 py-2 text-xs text-slate-400">
+        Tu cupo estimado: <strong class="text-slate-200">Cupo Base BCRA/ARCA + hasta 2.5× de tu Ahorro en Neoplus</strong>
+        ≈ <strong class="text-mint">{{ estimatedLimit() | number: '1.0-0' }} USDC</strong>
+        @if (requestedAmount > estimatedLimit()) {
+          <span class="mt-1 block text-ember">Depositá ahorro en la Tesorería para aumentar tu multiplicador.</span>
+        }
+      </p>
+    </div>
+
+    <label class="block">
+      <span class="label-dark">Constancia ARCA / Monotributo (PDF, opcional)</span>
+      <input type="file" accept="application/pdf" (change)="onFile($event)"
+             class="w-full rounded-2xl border border-dashed border-white/15 bg-obsidian/40 px-4 py-3 text-sm text-slate-400
+                    file:mr-3 file:rounded-xl file:border-0 file:bg-sol file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white" />
+    </label>
+
+    <label class="glass-card-inner flex cursor-pointer items-start gap-3 p-4 text-sm">
+      <input name="consent" type="checkbox" [(ngModel)]="consent"
+             class="mt-0.5 h-4 w-4 rounded accent-mint" />
+      <span class="text-slate-300">
+        <strong class="text-slate-100">Consentimiento Ley 25.326.</strong>
+        Autorizo la consulta de mis datos crediticios en BCRA/ARCA y su evaluación automatizada por el Agente IA.
       </span>
     </label>
-    <button type="submit" class="w-full rounded bg-emerald-600 py-2 disabled:opacity-50" [disabled]="!consent || busy()">
-      Analizar con IA
+
+    <button type="submit" class="btn-violet w-full" [disabled]="!consent || busy()">
+      @if (analyzing()) { Evaluando con Agente IA… } @else { Analizar con Agente IA }
     </button>
-    @if (error()) { <p class="text-red-400">{{ error() }}</p> }
+    @if (error()) { <p class="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">{{ error() }}</p> }
   </form>
 
-  <section class="rounded bg-slate-900 p-6">
-    <h2 class="mb-4 text-lg font-semibold">Dictamen del Agente IA</h2>
-    @if (evaluation(); as ev) {
-      <p class="text-4xl font-bold">{{ ev.score }}<span class="text-base text-slate-400">/100</span></p>
-      <p>Riesgo: {{ ev.riskLevel }} · BCRA situación {{ ev.bcraStatus }}@if (ev.arcaCategory) { · Cat. {{ ev.arcaCategory }}}</p>
-      <p class="my-3 text-sm text-slate-300">{{ ev.reasoning }}</p>
-      <p>Monto aprobado: <strong>{{ ev.maxApprovedUsdc }} USDC</strong></p>
-      <p class="truncate text-xs text-slate-500">Hash: {{ ev.verificationHash }}</p>
-      <button class="mt-4 w-full rounded bg-emerald-600 py-2 disabled:opacity-50" [disabled]="ev.score < 60 || ev.maxApprovedUsdc <= 0 || busy()" (click)="requestLoan()">
-        Recibir {{ ev.maxApprovedUsdc }} USDC
-      </button>
+  <!-- Paso 2 + 3: Dictamen del Agente IA -->
+  <section class="glass-card relative p-6">
+    <div class="glow-violet opacity-25"></div>
+    <div class="mb-4 flex items-center gap-2">
+      <span class="flex h-7 w-7 items-center justify-center rounded-xl bg-sol/20 text-sol-soft">✦</span>
+      <h2 class="text-lg font-semibold">Dictamen del Agente IA</h2>
+    </div>
+
+    @if (analyzing()) {
+      <!-- Skeleton mientras el agente evalúa BCRA/ARCA -->
+      <div class="space-y-4" aria-busy="true">
+        <div class="flex items-center gap-4">
+          <div class="skeleton h-28 w-28 !rounded-full"></div>
+          <div class="flex-1 space-y-2">
+            <div class="skeleton h-4 w-3/4"></div>
+            <div class="skeleton h-4 w-1/2"></div>
+            <div class="skeleton h-3 w-2/3"></div>
+          </div>
+        </div>
+        <div class="skeleton h-16 w-full"></div>
+        <div class="skeleton h-10 w-full"></div>
+        <p class="text-center text-xs text-sol-soft">El Agente IA está consultando BCRA, ARCA y tu actividad on-chain…</p>
+      </div>
     } @else {
-      <p class="text-slate-400">Completá el formulario para obtener tu score.</p>
+      @if (evaluation(); as ev) {
+      <!-- AI Insight Card -->
+      <div class="flex flex-col items-center gap-6 sm:flex-row">
+        <div class="relative h-36 w-36 shrink-0">
+          <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
+            <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="10" />
+            <circle cx="60" cy="60" r="54" fill="none" class="gauge-arc" stroke-linecap="round"
+                    [attr.stroke]="gaugeColor()" stroke-width="10"
+                    stroke-dasharray="339.29" [attr.stroke-dashoffset]="339.29 * (1 - ev.score / 100)" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span class="text-3xl font-extrabold" [style.color]="gaugeColor()">{{ ev.score }}</span>
+            <span class="text-[10px] uppercase tracking-widest text-slate-500">Score /100</span>
+          </div>
+        </div>
+        <div class="flex-1 space-y-2 text-sm">
+          <p>
+            Riesgo: <strong [class.text-mint]="ev.riskLevel === 'BAJO'"
+                            [class.text-ember]="ev.riskLevel === 'MEDIO'"
+                            [class.text-red-400]="ev.riskLevel === 'ALTO' || ev.riskLevel === 'RECHAZADO'">{{ ev.riskLevel }}</strong>
+            · BCRA situación {{ ev.bcraStatus }}@if (ev.arcaCategory) { · ARCA cat. {{ ev.arcaCategory }}}
+          </p>
+          <p class="text-slate-300">
+            Aprobado: <strong class="text-mint">{{ ev.maxApprovedUsdc }} USDC</strong>
+            · Tasa del ciclo: <strong>{{ interestRateBps() / 100 }}% / 30 días</strong>
+          </p>
+        </div>
+      </div>
+
+      <blockquote class="glass-card-inner mt-5 border-l-2 !border-l-sol/60 p-4 text-sm italic text-slate-300">
+        “{{ ev.reasoning }}”
+      </blockquote>
+      <p class="mt-2 truncate text-xs text-slate-600">Comprobante del dictamen: {{ ev.verificationHash }}</p>
+
+      @if (loanTx(); as sig) {
+        <div class="mt-5 rounded-2xl border border-mint/30 bg-mint/[0.08] p-4 text-center">
+          <p class="mb-1 font-semibold text-mint">¡Listo! Recibiste {{ ev.maxApprovedUsdc }} USDC</p>
+          <a [href]="explorerUrl(sig)" target="_blank" class="text-sm text-mint underline underline-offset-4">
+            Ver comprobante on-chain ↗
+          </a>
+        </div>
+      } @else {
+        <button class="btn-primary mt-5 w-full" [disabled]="ev.score < 60 || ev.maxApprovedUsdc <= 0 || busy()" (click)="requestLoan()">
+          {{ busy() ? 'Procesando…' : 'Recibir ' + ev.maxApprovedUsdc + ' USDC al instante' }}
+        </button>
+        @if (ev.score < 60) {
+          <p class="mt-2 text-center text-xs text-slate-500">Tu score actual no alcanza el mínimo. Depositá ahorro y repagá a tiempo para mejorarlo.</p>
+        }
+      }
+      } @else {
+      <div class="flex h-full min-h-52 flex-col items-center justify-center gap-3 text-center">
+        <span class="flex h-14 w-14 items-center justify-center rounded-3xl bg-sol/15 text-2xl text-sol-soft">✦</span>
+        <p class="max-w-xs text-sm text-slate-400">
+          Completá tu CUIT y aceptá el consentimiento para que el Agente IA calcule tu score crediticio.
+        </p>
+      </div>
+      }
     }
-    <button class="mt-4 w-full rounded bg-slate-700 py-2" [disabled]="busy()" (click)="repay()">Pagar préstamo activo</button>
+
+    <button class="btn-ghost mt-5 w-full" [disabled]="busy()" (click)="repay()">Pagar préstamo activo</button>
   </section>
 </div>

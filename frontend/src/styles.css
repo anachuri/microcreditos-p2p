@@ -1,3 +1,129 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply bg-obsidian text-slate-100 antialiased;
+    background-image:
+      radial-gradient(60rem 30rem at 85% -10%, rgba(153, 69, 255, 0.14), transparent 60%),
+      radial-gradient(50rem 28rem at 5% 0%, rgba(20, 241, 149, 0.1), transparent 55%);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+
+  ::selection {
+    @apply bg-mint/30 text-white;
+  }
+}
+
+@layer components {
+  /* Tarjeta de vidrio: superficie elevada con blur y borde sutil */
+  .glass-card {
+    @apply rounded-3xl border border-white/[0.08] bg-obsidian-card/80 backdrop-blur-xl;
+  }
+
+  .glass-card-inner {
+    @apply rounded-2xl border border-white/[0.06] bg-white/[0.03];
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-mint-deep px-5 py-2.5 text-sm font-semibold text-obsidian
+      transition-all duration-200 hover:bg-mint hover:shadow-glow active:scale-[0.98]
+      disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-mint-deep disabled:hover:shadow-none;
+  }
+
+  .btn-violet {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-sol px-5 py-2.5 text-sm font-semibold text-white
+      transition-all duration-200 hover:bg-sol-soft hover:shadow-glow-violet active:scale-[0.98]
+      disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.04] px-5 py-2.5
+      text-sm font-medium text-slate-200 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.08]
+      active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .input-dark {
+    @apply w-full rounded-2xl border border-white/[0.08] bg-obsidian/60 px-4 py-3 text-sm text-slate-100
+      placeholder:text-slate-500 outline-none transition-colors duration-200
+      focus:border-mint/50 focus:ring-2 focus:ring-mint/20;
+  }
+
+  .label-dark {
+    @apply mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400;
+  }
+
+  /* Resplandor orgánico detrás de tarjetas hero */
+  .glow-mint {
+    @apply pointer-events-none absolute -inset-8 -z-10 rounded-[3rem] opacity-40 blur-3xl;
+    background: radial-gradient(closest-side, rgba(20, 241, 149, 0.22), transparent);
+  }
+
+  .glow-violet {
+    @apply pointer-events-none absolute -inset-8 -z-10 rounded-[3rem] opacity-40 blur-3xl;
+    background: radial-gradient(closest-side, rgba(153, 69, 255, 0.22), transparent);
+  }
+
+  /* Skeleton shimmer mientras el Agente IA evalúa */
+  .skeleton {
+    @apply relative overflow-hidden rounded-xl bg-white/[0.06];
+  }
+
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+    animation: shimmer 1.6s infinite;
+  }
+
+  .badge-demo {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-ember/30 bg-ember/10 px-3 py-1
+      text-xs font-medium text-ember;
+  }
+}
+
+@layer utilities {
+  .text-gradient-mint {
+    @apply bg-gradient-to-r from-mint to-emerald-300 bg-clip-text text-transparent;
+  }
+
+  .text-gradient-violet {
+    @apply bg-gradient-to-r from-sol-soft to-sol bg-clip-text text-transparent;
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Slider orgánico para el simulador de crédito */
+input[type='range'].slider-mint {
+  @apply h-2 w-full cursor-pointer appearance-none rounded-full bg-white/10 outline-none;
+}
+
+input[type='range'].slider-mint::-webkit-slider-thumb {
+  @apply h-5 w-5 appearance-none rounded-full border-2 border-obsidian bg-mint shadow-glow
+    transition-transform duration-150 hover:scale-110;
+}
+
+input[type='range'].slider-mint::-moz-range-thumb {
+  @apply h-5 w-5 rounded-full border-2 border-obsidian bg-mint shadow-glow
+    transition-transform duration-150 hover:scale-110;
+}
+
+input[type='range'].slider-mint::-moz-range-track {
+  @apply h-2 rounded-full bg-white/10;
+}
+
+/* Animación del gauge radial del score */
+.gauge-arc {
+  transition: stroke-dashoffset 1s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.6s ease;
+}

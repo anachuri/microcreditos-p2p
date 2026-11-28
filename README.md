@@ -1,17 +1,19 @@
-# Microcréditos P2P con Scoring IA en Solana
+# Neoplus · Crédito inteligente y ahorro en USDC impulsado por IA en Solana
 
-Monorepo del proyecto para el Dev3pack Global Hackathon. Contexto completo en [`docs/CONTEXTO.md`](docs/CONTEXTO.md).
+Monorepo del proyecto para el Dev3pack Solana Hackathon (Build Station Argentina). Contexto completo en [`docs/CONTEXTO.md`](docs/CONTEXTO.md).
+
+**Neoplus** es una plataforma Web2.5 de microcréditos P2P y tesorería automatizada en USDC para monotributistas, freelancers y comercios argentinos: un Agente de IA evalúa el historial crediticio (BCRA + ARCA + on-chain) y un programa Anchor desembolsa los Dólares Digitales sin sobregarantías.
 
 | Carpeta | Stack | Rol |
 |---|---|---|
 | `solana/` | Anchor 0.30 (Rust) | Programa `microcredit_pool`: pool USDC, préstamos firmados por el Agente IA, reputación y liquidación en cascada |
 | `backend/` | Node.js + Express + TypeScript | Agente IA: BCRA + PDF ARCA + actividad on-chain + LLM → score firmado Ed25519 (`POST /api/evaluate-credit`) |
-| `frontend/` | Angular 18 + Signals + Tailwind | Dashboards Inversor / Solicitante, conexión Phantom, consentimiento Ley 25.326 |
+| `frontend/` | Angular 18 + Signals + Tailwind | Panel unificado, Tesorería Neoplus, simulador de crédito IA, consentimiento Ley 25.326 |
 
 ## Flujo
-1. Frontend envía CUIT + consentimiento + PDF ARCA (opcional) al backend.
-2. Backend devuelve score + `verificationHash` + firma Ed25519 del agente.
-3. Frontend arma la tx `[Ed25519SigVerify, request_loan]` y el programa desembolsa USDC.
+1. El solicitante conecta su billetera, ingresa su CUIT y acepta el consentimiento Ley 25.326 (PDF ARCA opcional).
+2. El Agente IA devuelve score + `verificationHash` + firma Ed25519.
+3. El frontend arma la tx `[Ed25519SigVerify, request_loan]` y el programa desembolsa USDC al instante.
 
 ## Arranque rápido
 ```bash
@@ -46,12 +48,14 @@ cd frontend && npm install && npm start
 
 Pool inicializado con `interest_rate_bps = 500` vía `solana/scripts/init-devnet.ts`. La clave privada del agente no está en el repo: el backend la lee de `AGENT_PRIVATE_KEY` en `backend/.env`. USDC de prueba: https://faucet.circle.com (Solana Devnet).
 
+La app incluye un **Modo Demo (Devnet)** en la barra superior: autocompletar CUIT de prueba, airdrop de SOL para fees y link al faucet de USDC, para recorrer todo el flujo en menos de 15 segundos.
+
 ## Límites de crédito (sección 8.1)
 | Situación | Límite on-chain |
 |---|---|
-| Sin ahorro en el pool | 50 USDC |
+| Sin ahorro en la Tesorería | 50 USDC |
 | Score 60–74 | 1.2x ahorro libre |
 | Score 75–89 | 1.8x ahorro libre |
 | Score 90–100 | 2.5x ahorro libre |
 
-El ahorro usado queda bloqueado (`locked_as_collateral`) hasta `repay_loan`, y la porción descubierta no puede superar el 5% de `total_liquidity`. El backend replica este límite leyendo `LenderPosition` para no firmar montos que el programa rechazaría.
+El cupo se calcula como **Cupo Base BCRA/ARCA + hasta 2.5× del Ahorro en Neoplus**. El ahorro usado queda bloqueado (`locked_as_collateral`) hasta `repay_loan`, y la porción descubierta no puede superar el 5% de `total_liquidity`. El backend replica este límite leyendo `LenderPosition` para no firmar montos que el programa rechazaría.
