@@ -2,26 +2,26 @@ import { Injectable, inject, signal } from '@angular/core';
 import { LAMPORTS_PER_SOL } from '@solana/web3.js';
 import { WalletService } from './wallet.service';
 
-/** CUIT/CUIL de ejemplo para autocompletar el formulario en demos. */
-export const DEMO_CUIT = '20123456789';
+/** Identidad fiscal de ejemplo para autocompletar el formulario en demos. */
+export const DEMO_IDENTITY = { countryCode: 'AR', taxId: '20123456789' } as const;
 
 @Injectable({ providedIn: 'root' })
 export class DemoService {
   private wallet = inject(WalletService);
 
-  /** CUIT sugerido por el Modo Demo; lo consume la vista de crédito. */
-  readonly suggestedCuit = signal<string | null>(null);
+  /** Identidad sugerida por el Modo Demo; la consume la vista de crédito. */
+  readonly suggestedIdentity = signal<{ countryCode: string; taxId: string } | null>(null);
   readonly airdropBusy = signal(false);
   readonly airdropMessage = signal<string | null>(null);
 
-  autofillCuit(): void {
-    this.suggestedCuit.set(DEMO_CUIT);
+  autofillIdentity(): void {
+    this.suggestedIdentity.set({ ...DEMO_IDENTITY });
   }
 
-  consumeCuit(): string | null {
-    const cuit = this.suggestedCuit();
-    this.suggestedCuit.set(null);
-    return cuit;
+  consumeIdentity(): { countryCode: string; taxId: string } | null {
+    const identity = this.suggestedIdentity();
+    this.suggestedIdentity.set(null);
+    return identity;
   }
 
   /** Pide 0.5 SOL de prueba en Devnet para pagar las fees de las transacciones. */

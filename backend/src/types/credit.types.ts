@@ -1,11 +1,17 @@
 export type RiskLevel = 'BAJO' | 'MEDIO' | 'ALTO' | 'RECHAZADO';
 
+/** Jurisdicción fiscal del solicitante. AR usa BCRA/ARCA en vivo; el resto se evalúa on-chain + documentos. */
+export type CountryCode = 'AR' | 'MX' | 'BR' | 'CO' | 'BO' | 'GLOBAL';
+
 export interface EvaluateCreditInput {
-  cuit: string;
+  countryCode: CountryCode;
+  /** CUIT/RFC/CPF/NIT o alias opcional del freelancer global. */
+  taxId: string;
   walletAddress: string;
-  requestedAmountUsdc: number;
+  requestedAmount: number;
   consentAccepted: boolean;
-  arcaPdf?: Buffer;
+  /** PDF fiscal genérico (Constancia ARCA, SAT, facturas internacionales…). */
+  fiscalPdf?: Buffer;
 }
 
 export interface BcraReport {
@@ -35,6 +41,8 @@ export interface CreditEvaluation {
   score: number;
   riskLevel: RiskLevel;
   maxApprovedUsdc: number;
+  countryCode: CountryCode;
+  /** Solo AR: peor situación BCRA (0 cuando no aplica a la jurisdicción). */
   bcraStatus: number;
   arcaCategory?: string;
   reasoning: string;

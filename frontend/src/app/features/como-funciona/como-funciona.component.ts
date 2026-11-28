@@ -19,8 +19,10 @@ interface Item {
       </h1>
       <p class="max-w-3xl text-slate-400">
         Neoplus le da crédito a quienes el sistema bancario deja afuera: monotributistas, freelancers y pequeños
-        comercios argentinos. Un Agente de IA analiza tu historial (BCRA, ARCA y actividad on-chain), firma un dictamen
-        y un programa en Solana desembolsa los USDC sin pedir el 150% de garantía que exige el DeFi tradicional.
+        comercios de Argentina, México, Brasil, Colombia, Bolivia y freelancers Web3 de todo el mundo. Un Agente de IA analiza
+        tu historial según tu jurisdicción (BCRA + ARCA en vivo para Argentina; actividad on-chain y documentos fiscales
+        para el resto), firma un dictamen y un programa en Solana desembolsa los USDC sin pedir el 150% de garantía
+        que exige el DeFi tradicional.
       </p>
       <div class="mt-6 flex flex-wrap gap-3">
         <a routerLink="/pedir-credito" class="btn-primary">Pedir crédito</a>
@@ -131,8 +133,8 @@ interface Item {
 })
 export class ComoFuncionaComponent {
   readonly steps: Item[] = [
-    { title: 'Ingresás tu CUIT/CUIL', text: 'Conectás tu billetera, indicás el monto y aceptás el consentimiento de uso de datos. Podés sumar tu constancia de ARCA en PDF.' },
-    { title: 'El Agente IA te evalúa', text: 'Consulta tu situación en la Central de Deudores del BCRA, lee tu categoría de Monotributo y mide tu actividad on-chain.' },
+    { title: 'Elegís tu jurisdicción', text: 'Conectás tu billetera, elegís país (Argentina, México, Brasil, Colombia, Bolivia o Global) e ingresás tu identidad fiscal con consentimiento de datos.' },
+    { title: 'El Agente IA te evalúa', text: 'En Argentina consulta en vivo la Central de Deudores del BCRA y tu Monotributo ARCA; en el resto combina comprobantes fiscales con tu actividad on-chain.' },
     { title: 'Firma un dictamen', text: 'Calcula un score de 0 a 100 y un monto máximo, y firma una autorización criptográfica válida por 10 minutos.' },
     { title: 'Solana desembolsa', text: 'El programa verifica la firma del agente on-chain y transfiere los USDC del pool a tu billetera en segundos.' },
   ];
@@ -171,7 +173,7 @@ export class ComoFuncionaComponent {
   ];
 
   readonly faq: Item[] = [
-    { title: '¿Necesito cuenta bancaria?', text: 'No. Solo una billetera de Solana (Phantom o Solflare) y tu CUIT/CUIL.' },
+    { title: '¿Necesito cuenta bancaria?', text: 'No. Solo una billetera de Solana (Phantom o Solflare) y tu identidad fiscal (CUIT, RFC, CPF, NIT o alias de freelancer).' },
     { title: '¿Qué pasa si estoy en situación 3 o peor en el BCRA?', text: 'El agente rechaza la solicitud. Con situación 2 el score parte más bajo.' },
     { title: '¿Cómo subo mi límite?', text: 'Depositando ahorro en la Tesorería y repagando a tiempo: cada crédito pagado mejora tu reputación on-chain.' },
     { title: '¿Puede el agente aprobar cualquier monto?', text: 'No. El programa vuelve a aplicar los límites por ahorro y por exposición del pool aunque la firma sea válida.' },

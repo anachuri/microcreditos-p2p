@@ -2,11 +2,13 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import type { CountryCode } from '../config/countries';
 
 export interface CreditEvaluation {
   score: number;
   riskLevel: 'BAJO' | 'MEDIO' | 'ALTO' | 'RECHAZADO';
   maxApprovedUsdc: number;
+  countryCode: CountryCode;
   bcraStatus: number;
   arcaCategory?: string;
   reasoning: string;
@@ -17,11 +19,12 @@ export interface CreditEvaluation {
 }
 
 export interface EvaluateCreditRequest {
-  cuit: string;
+  countryCode: CountryCode;
+  taxId: string;
   walletAddress: string;
-  requestedAmountUsdc: number;
+  requestedAmount: number;
   consentAccepted: boolean;
-  arcaPdf?: File | null;
+  pdfFile?: File | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -30,11 +33,12 @@ export class AiAgentService {
 
   evaluateCredit(req: EvaluateCreditRequest): Promise<CreditEvaluation> {
     const form = new FormData();
-    form.append('cuit', req.cuit);
+    form.append('countryCode', req.countryCode);
+    form.append('taxId', req.taxId);
     form.append('walletAddress', req.walletAddress);
-    form.append('requestedAmountUsdc', String(req.requestedAmountUsdc));
+    form.append('requestedAmount', String(req.requestedAmount));
     form.append('consentAccepted', String(req.consentAccepted));
-    if (req.arcaPdf) form.append('arcaPdf', req.arcaPdf);
+    if (req.pdfFile) form.append('pdfFile', req.pdfFile);
     return firstValueFrom(this.http.post<CreditEvaluation>(`${environment.apiUrl}/evaluate-credit`, form));
   }
 
