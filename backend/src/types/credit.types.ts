@@ -25,8 +25,10 @@ export interface ArcaReport {
 export interface OnchainActivity {
   txCount: number;
   firstTxTimestamp?: number;
-  /** Ahorro libre en el pool (USDC) usable como colateral parcial. */
-  availableSavingsUsdc: number;
+  /** Ahorro libre en el pool (unidades base USDC) usable como colateral parcial. */
+  availableSavingsUnits: bigint;
+  /** Tope de porción descubierta del pool: total_liquidity * max_unsecured_bps (unidades base). */
+  maxUnsecuredUnits: bigint;
 }
 
 export interface CreditEvaluation {

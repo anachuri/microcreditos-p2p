@@ -10,14 +10,16 @@ import { buildAgentMessage, signMessage } from './signer.service.js';
 const USDC_DECIMALS = 6;
 const BASE_LIMIT_USDC = 100;
 const ARCA_LIMIT_USDC = 500;
-/** Debe coincidir con ONBOARDING_CAP del programa. */
-const ONBOARDING_CAP_USDC = 50;
+/** Debe coincidir con ONBOARDING_CAP del programa (unidades base). */
+const ONBOARDING_CAP_UNITS = 50_000_000n;
+const UNITS_PER_USDC = 10 ** USDC_DECIMALS;
 
-/** Límite on-chain (sección 8.1): sin ahorro 50 USDC; con ahorro, multiplicador por score. */
-export function onchainCreditLimitUsdc(score: number, savingsUsdc: number): number {
-  if (savingsUsdc <= 0) return ONBOARDING_CAP_USDC;
-  const multiplier = score >= 90 ? 2.5 : score >= 75 ? 1.8 : score >= 60 ? 1.2 : 0;
-  return Math.floor(savingsUsdc * multiplier * 1_000_000) / 1_000_000;
+/** Replica los límites de request_loan (sección 8.1) en unidades base. */
+export function onchainCreditLimitUnits(score: number, savingsUnits: bigint, maxUnsecuredUnits: bigint): bigint {
+  const multiplierBps = score >= 90 ? 25_000n : score >= 75 ? 18_000n : score >= 60 ? 12_000n : 0n;
+  const creditLimit = savingsUnits === 0n ? ONBOARDING_CAP_UNITS : (savingsUnits * multiplierBps) / 10_000n;
+  const unsecuredLimit = savingsUnits + maxUnsecuredUnits;
+  return creditLimit < unsecuredLimit ? creditLimit : unsecuredLimit;
 }
 
 export async function evaluateCredit(input: EvaluateCreditInput): Promise<CreditEvaluation> {
@@ -42,16 +44,14 @@ export async function evaluateCredit(input: EvaluateCreditInput): Promise<Credit
     }
   }
   score = Math.round(Math.max(0, Math.min(100, score)));
-  maxApprovedUsdc = Math.min(
-    maxApprovedUsdc,
-    input.requestedAmountUsdc,
-    onchainCreditLimitUsdc(score, onchain.availableSavingsUsdc),
-  );
+  const scoreLimitUnits = BigInt(Math.floor(Math.min(maxApprovedUsdc, input.requestedAmountUsdc) * UNITS_PER_USDC));
+  const onchainLimitUnits = onchainCreditLimitUnits(score, onchain.availableSavingsUnits, onchain.maxUnsecuredUnits);
+  const amountBaseUnits = scoreLimitUnits < onchainLimitUnits ? scoreLimitUnits : onchainLimitUnits;
+  maxApprovedUsdc = Number(amountBaseUnits) / UNITS_PER_USDC;
 
   const timestamp = Math.floor(Date.now() / 1000);
   const expiryTs = timestamp + env.AUTHORIZATION_TTL_SECONDS;
   const hash = verificationHash(input.cuit, score, timestamp);
-  const amountBaseUnits = BigInt(Math.floor(maxApprovedUsdc * 10 ** USDC_DECIMALS));
   const signature = signMessage(buildAgentMessage(input.walletAddress, amountBaseUnits, score, hash, expiryTs));
 
   const fallbackReasoning = `Situación ${bcra.situacion} en BCRA, ${onchain.txCount} transacciones on-chain${arca?.categoria ? `, categoría ${arca.categoria} de Monotributo` : ''}.`;
