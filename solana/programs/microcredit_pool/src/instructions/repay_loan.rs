@@ -33,6 +33,10 @@ pub fn handler(ctx: Context<RepayLoan>) -> Result<()> {
 
     let principal = loan.principal;
     let collateral = loan.collateral_locked;
+    require!(
+        collateral == 0 || ctx.accounts.borrower_position.is_some(),
+        MicrocreditError::CollateralLocked
+    );
     let interest = loan.amount_to_repay - loan.principal;
     let reserve_cut = interest * RESERVE_FEE_BPS / BPS_DENOMINATOR;
     let to_pool = loan.amount_to_repay - reserve_cut;

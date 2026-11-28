@@ -209,6 +209,21 @@ describe("microcredit_pool", () => {
     );
   });
 
+  it("repay_loan exige borrower_position si hay colateral bloqueado", async () => {
+    await expectError(
+      program.methods
+        .repayLoan()
+        .accountsPartial({
+          borrower: saver.publicKey,
+          borrowerToken: ata[saver.publicKey.toBase58()],
+          borrowerPosition: null,
+        })
+        .signers([saver])
+        .rpc(),
+      "CollateralLocked",
+    );
+  });
+
   it("repay_loan libera el colateral", async () => {
     await program.methods
       .repayLoan()
