@@ -1,0 +1,46 @@
+<h1 class="mb-6 text-2xl font-bold">Pedir Crédito</h1>
+
+<div class="grid gap-6 md:grid-cols-2">
+  <form class="space-y-4 rounded bg-slate-900 p-6" (ngSubmit)="analyze()">
+    <label class="block">
+      <span class="text-slate-400">CUIT / CUIL</span>
+      <input name="cuit" [(ngModel)]="cuit" maxlength="11" class="w-full rounded bg-slate-800 p-2" placeholder="20123456789" required />
+    </label>
+    <label class="block">
+      <span class="text-slate-400">Monto solicitado (USDC)</span>
+      <input name="amount" type="number" min="1" [(ngModel)]="requestedAmount" class="w-full rounded bg-slate-800 p-2" />
+    </label>
+    <label class="block">
+      <span class="text-slate-400">Constancia Monotributo / Mis Comprobantes ARCA (PDF, opcional)</span>
+      <input type="file" accept="application/pdf" (change)="onFile($event)" class="w-full text-sm" />
+    </label>
+    <label class="flex items-start gap-2 text-sm">
+      <input name="consent" type="checkbox" [(ngModel)]="consent" class="mt-1" />
+      <span>
+        Presto consentimiento expreso (Ley 25.326) para la consulta de mis datos crediticios en BCRA/ARCA y su
+        evaluación automatizada. Mis datos personales no se almacenan on-chain.
+      </span>
+    </label>
+    <button type="submit" class="w-full rounded bg-emerald-600 py-2 disabled:opacity-50" [disabled]="!consent || busy()">
+      Analizar con IA
+    </button>
+    @if (error()) { <p class="text-red-400">{{ error() }}</p> }
+  </form>
+
+  <section class="rounded bg-slate-900 p-6">
+    <h2 class="mb-4 text-lg font-semibold">Dictamen del Agente IA</h2>
+    @if (evaluation(); as ev) {
+      <p class="text-4xl font-bold">{{ ev.score }}<span class="text-base text-slate-400">/100</span></p>
+      <p>Riesgo: {{ ev.riskLevel }} · BCRA situación {{ ev.bcraStatus }}@if (ev.arcaCategory) { · Cat. {{ ev.arcaCategory }}}</p>
+      <p class="my-3 text-sm text-slate-300">{{ ev.reasoning }}</p>
+      <p>Monto aprobado: <strong>{{ ev.maxApprovedUsdc }} USDC</strong></p>
+      <p class="truncate text-xs text-slate-500">Hash: {{ ev.verificationHash }}</p>
+      <button class="mt-4 w-full rounded bg-emerald-600 py-2 disabled:opacity-50" [disabled]="ev.score < 60 || busy()" (click)="requestLoan()">
+        Recibir {{ ev.maxApprovedUsdc }} USDC
+      </button>
+    } @else {
+      <p class="text-slate-400">Completá el formulario para obtener tu score.</p>
+    }
+    <button class="mt-4 w-full rounded bg-slate-700 py-2" [disabled]="busy()" (click)="repay()">Pagar préstamo activo</button>
+  </section>
+</div>

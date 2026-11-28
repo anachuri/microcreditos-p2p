@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.angular/
+target/
+test-ledger/
+.anchor/
+.env
+*.log
+.DS_Store

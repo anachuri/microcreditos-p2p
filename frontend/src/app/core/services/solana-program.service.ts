@@ -1,0 +1,125 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { AnchorProvider, BN, Program, type Idl } from '@coral-xyz/anchor';
+import { getAssociatedTokenAddress } from '@solana/spl-token';
+import { Ed25519Program, PublicKey, SYSVAR_INSTRUCTIONS_PUBKEY } from '@solana/web3.js';
+import bs58 from 'bs58';
+import idl from '../idl/microcredit_pool.json';
+import { environment } from '../../../environments/environment';
+import type { CreditEvaluation } from './ai-agent.service';
+import { WalletService } from './wallet.service';
+
+const USDC_DECIMALS = 6;
+const toBaseUnits = (usdc: number) => new BN(Math.floor(usdc * 10 ** USDC_DECIMALS));
+
+/** Debe coincidir con utils/ed25519.rs::build_agent_message del programa. */
+function buildAgentMessage(borrower: PublicKey, amount: BN, score: number, hash: Buffer, expiryTs: number): Uint8Array {
+  return Buffer.concat([
+    borrower.toBuffer(),
+    amount.toArrayLike(Buffer, 'le', 8),
+    Buffer.from([score]),
+    hash,
+    new BN(expiryTs).toTwos(64).toArrayLike(Buffer, 'le', 8),
+  ]);
+}
+
+export interface PoolMetrics {
+  totalLiquidity: number;
+  totalBorrowed: number;
+  interestRateBps: number;
+  reserveFundBalance: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class SolanaProgramService {
+  private wallet = inject(WalletService);
+  readonly lastTxSignature = signal<string | null>(null);
+
+  private get program(): Program {
+    const provider = new AnchorProvider(this.wallet.connection, this.wallet.provider as any, { commitment: 'confirmed' });
+    return new Program(idl as Idl, provider);
+  }
+
+  private pda(...seeds: (string | PublicKey)[]): PublicKey {
+    const buffers = seeds.map((s) => (typeof s === 'string' ? Buffer.from(s) : s.toBuffer()));
+    return PublicKey.findProgramAddressSync(buffers, new PublicKey(environment.programId))[0];
+  }
+
+  private async userUsdcAta(user: PublicKey): Promise<PublicKey> {
+    return getAssociatedTokenAddress(new PublicKey(environment.usdcMint), user);
+  }
+
+  async fetchPoolMetrics(): Promise<PoolMetrics | null> {
+    try {
+      const pool: any = await (this.program.account as any)['poolState'].fetch(this.pda('pool_state'));
+      return {
+        totalLiquidity: pool.totalLiquidity.toNumber() / 10 ** USDC_DECIMALS,
+        totalBorrowed: pool.totalBorrowed.toNumber() / 10 ** USDC_DECIMALS,
+        interestRateBps: pool.interestRateBps,
+        reserveFundBalance: pool.reserveFundBalance.toNumber() / 10 ** USDC_DECIMALS,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  async depositLiquidity(amountUsdc: number): Promise<string> {
+    const lender = this.requireWallet();
+    const sig = await this.program.methods['depositLiquidity'](toBaseUnits(amountUsdc))
+      .accounts({ lender, lenderToken: await this.userUsdcAta(lender) })
+      .rpc();
+    return this.done(sig);
+  }
+
+  async withdrawLiquidity(amountUsdc: number): Promise<string> {
+    const lender = this.requireWallet();
+    const sig = await this.program.methods['withdrawLiquidity'](toBaseUnits(amountUsdc))
+      .accounts({ lender, lenderToken: await this.userUsdcAta(lender) })
+      .rpc();
+    return this.done(sig);
+  }
+
+  /** Arma [Ed25519SigVerify(agente), request_loan] en la misma transacción. */
+  async requestLoan(evaluation: CreditEvaluation, agentPublicKey: string): Promise<string> {
+    const borrower = this.requireWallet();
+    const signature = bs58.decode(evaluation.signature);
+    const hashBytes = Buffer.from(evaluation.verificationHash.replace(/^0x/, ''), 'hex');
+    const hash = Array.from(hashBytes);
+    const message = buildAgentMessage(borrower, toBaseUnits(evaluation.maxApprovedUsdc), evaluation.score, hashBytes, evaluation.expiryTs);
+    const ed25519Ix = Ed25519Program.createInstructionWithPublicKey({
+      publicKey: new PublicKey(agentPublicKey).toBytes(),
+      message,
+      signature,
+    });
+    const sig = await this.program.methods['requestLoan'](
+      toBaseUnits(evaluation.maxApprovedUsdc),
+      evaluation.score,
+      hash,
+      new BN(evaluation.expiryTs),
+      Array.from(signature),
+    )
+      .accounts({ borrower, borrowerToken: await this.userUsdcAta(borrower), instructionsSysvar: SYSVAR_INSTRUCTIONS_PUBKEY })
+      .preInstructions([ed25519Ix])
+      .rpc();
+    return this.done(sig);
+  }
+
+  async repayLoan(): Promise<string> {
+    const borrower = this.requireWallet();
+    const sig = await this.program.methods['repayLoan']()
+      .accounts({ borrower, borrowerToken: await this.userUsdcAta(borrower) })
+      .rpc();
+    return this.done(sig);
+  }
+
+  private requireWallet(): PublicKey {
+    const pk = this.wallet.publicKey();
+    if (!pk) throw new Error('Conectá tu wallet primero');
+    return pk;
+  }
+
+  private async done(sig: string): Promise<string> {
+    this.lastTxSignature.set(sig);
+    await this.wallet.refreshBalances();
+    return sig;
+  }
+}
