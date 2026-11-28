@@ -61,9 +61,9 @@ export class BorrowerComponent implements OnInit {
 
   onIdentityChange() {
     // Reformatear el mismo identificador (p. ej. agregar guiones) no cambia la identidad.
-    const key = `${this.countryCode}:${this.documentCountry.toUpperCase()}:${this.cuit.toUpperCase().replace(/[^A-Z0-9]/g, '')}`;
-    if (key === this.identityKey) return;
-    this.identityKey = key;
+    const identity = `${this.countryCode}:${this.documentCountry.toUpperCase()}:${this.cuit.toUpperCase().replace(/[^A-Z0-9]/g, '')}`;
+    if (identity === this.identityKey) return;
+    this.identityKey = identity;
     this.kycApproval.set(null);
     this.kycSessionId.set(null);
     this.kycError.set(null);
