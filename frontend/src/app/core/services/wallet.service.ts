@@ -29,7 +29,14 @@ export class WalletService {
 
   async connect(): Promise<void> {
     if (!this.provider) {
-      window.open('https://phantom.app/', '_blank');
+      if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        // Abre esta misma página dentro del navegador de la app de Phantom.
+        const url = encodeURIComponent(window.location.href);
+        const ref = encodeURIComponent(window.location.origin);
+        window.location.href = `https://phantom.app/ul/browse/${url}?ref=${ref}`;
+      } else {
+        window.open('https://phantom.app/download', '_blank');
+      }
       return;
     }
     const { publicKey } = await this.provider.connect();
