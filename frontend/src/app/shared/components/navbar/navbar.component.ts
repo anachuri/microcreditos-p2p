@@ -12,6 +12,7 @@ import { WalletService } from '../../../core/services/wallet.service';
         <a routerLink="/" class="text-lg font-bold">MicroCréditos P2P</a>
         <a routerLink="/pedir-credito" routerLinkActive="text-emerald-400">Pedir Crédito</a>
         <a routerLink="/invertir" routerLinkActive="text-emerald-400">Invertir USDC</a>
+        <a routerLink="/como-funciona" routerLinkActive="text-emerald-400">Cómo funciona</a>
       </div>
       <div class="flex items-center gap-3">
         <span class="rounded bg-amber-500/20 px-2 py-1 text-xs text-amber-300">Devnet</span>
