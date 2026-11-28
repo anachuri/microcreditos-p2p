@@ -35,8 +35,22 @@ export interface KycApproval {
 
 const SESSION_TTL_MS = 60 * 60 * 1000;
 const TOKEN_TTL_S = 30 * 24 * 3600;
-const sessions = new Map<string, PendingSession>();
 export const bindingStore = new BindingStore(env.KYC_STORE_FILE);
+
+const mac = (body: string) => createHmac('sha256', env.SERVER_SALT).update(body).digest('base64url');
+const macEquals = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+/** La sesión viaja firmada en el sessionId: sin estado en memoria y válida en cualquier instancia serverless. */
+function encodeSession(session: PendingSession): string {
+  const body = Buffer.from(JSON.stringify(session)).toString('base64url');
+  return `${body}.${mac(`session.${body}`)}`;
+}
+
+function decodeSession(sessionId: string | undefined): PendingSession | undefined {
+  const [body, given] = (sessionId ?? '').split('.');
+  if (!body || !given || !macEquals(given, mac(`session.${body}`))) return undefined;
+  return JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as PendingSession;
+}
 
 const num = (v: unknown) => Number(v ?? 0);
 /** Mapeo del webhook de cada proveedor al formato común KycResult (best-effort; validar contra la doc del proveedor). */
@@ -95,8 +109,7 @@ export function startSession(input: { walletAddress: string; countryCode: Countr
   if (existing && existing.walletAddress !== input.walletAddress) throw conflict();
   if (!env.KYC_DEMO_MODE && !env.KYC_API_KEY) throw new KycError(503, 'KYC_NOT_CONFIGURED', `Falta KYC_API_KEY para ${env.KYC_PROVIDER}`);
 
-  const sessionId = randomUUID();
-  sessions.set(sessionId, { sessionId, ...input, normalizedTaxId, createdAt: Date.now() });
+  const sessionId = encodeSession({ sessionId: randomUUID(), ...input, normalizedTaxId, createdAt: Date.now() });
   // Con proveedor real: crear aquí la sesión hosted pasando sessionId como vendor data / externalUserId y devolver su URL.
   return { sessionId, provider: env.KYC_DEMO_MODE ? 'demo' : env.KYC_PROVIDER, demoMode: env.KYC_DEMO_MODE };
 }
@@ -112,7 +125,7 @@ export function verifyWebhookSignature(rawBody: Buffer | undefined, signature: s
 /** Procesa el resultado del proveedor (o del simulador) y recién ahí sella el vínculo verificationHash ↔ wallet. */
 export function handleVerificationResult(payload: unknown, opts: { demo: boolean }): KycApproval {
   const { sessionId, result } = opts.demo ? (payload as { sessionId: string; result: KycResult }) : providers[env.KYC_PROVIDER](payload);
-  const session = sessionId ? sessions.get(sessionId) : undefined;
+  const session = decodeSession(sessionId);
   if (!session || Date.now() - session.createdAt > SESSION_TTL_MS) throw new KycError(404, 'SESSION_NOT_FOUND', 'Sesión KYC inexistente o expirada');
 
   const check = crossValidate(session.countryCode, session.normalizedTaxId, result);
@@ -124,7 +137,6 @@ export function handleVerificationResult(payload: unknown, opts: { demo: boolean
   const verificationHash = hashFor(session.countryCode, session.normalizedTaxId, session.documentCountry);
   const binding = bindingStore.bind({ verificationHash, walletAddress: session.walletAddress, countryCode: session.countryCode });
   if (binding === 'conflict') throw conflict();
-  sessions.delete(session.sessionId);
   return { verified: true, verificationHash, kycToken: signToken(session.walletAddress, verificationHash), binding };
 }
 
@@ -132,7 +144,6 @@ function conflict() {
   return new KycError(409, 'IDENTITY_ALREADY_BOUND', 'Conflict: Identity already bound to another wallet');
 }
 
-const mac = (body: string) => createHmac('sha256', env.SERVER_SALT).update(body).digest('base64url');
 
 function signToken(walletAddress: string, hash: string): string {
   const exp = Math.floor(Date.now() / 1000) + TOKEN_TTL_S;
@@ -143,7 +154,7 @@ function tokenValid(token: string | undefined, walletAddress: string, hash: stri
   const [exp, given] = (token ?? '').split('.');
   if (!exp || !given || Number(exp) < Date.now() / 1000) return false;
   const expected = mac(`${walletAddress}.${hash}.${exp}`);
-  return given.length === expected.length && timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+  return macEquals(given, expected);
 }
 
 /** Compuerta de evaluate-credit: la wallet debe tener un vínculo KYC aprobado para ese país + identificador. */

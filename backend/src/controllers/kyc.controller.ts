@@ -22,7 +22,7 @@ const startSchema = z.object({
 });
 
 const demoResultSchema = z.object({
-  sessionId: z.string().uuid(),
+  sessionId: z.string().min(16).max(4096),
   result: z.object({
     status: z.enum(['APPROVED', 'DECLINED', 'PENDING']),
     livenessScore: z.number().min(0).max(1),
