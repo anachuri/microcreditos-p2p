@@ -12,6 +12,7 @@ pub enum LoanStatus {
 pub struct LoanAccount {
     pub borrower: Pubkey,
     pub principal: u64,
+    pub collateral_locked: u64,
     pub amount_to_repay: u64,
     pub credit_score: u8,
     pub verification_hash: [u8; 32],

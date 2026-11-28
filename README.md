@@ -15,14 +15,33 @@ Monorepo del proyecto para el Dev3pack Global Hackathon. Contexto completo en [`
 
 ## Arranque rápido
 ```bash
-# Programa
-cd solana && anchor build && anchor test
+# Programa (requiere Solana CLI 1.18.26 + Anchor CLI 0.30.1)
+cd solana && npm install
+anchor keys sync   # genera tu propio program ID si no tenés target/deploy/microcredit_pool-keypair.json
+RUSTUP_TOOLCHAIN=nightly-2024-11-01 anchor build
+RUSTUP_TOOLCHAIN=nightly-2024-11-01 anchor test
 anchor deploy --provider.cluster devnet
 cp target/idl/microcredit_pool.json ../frontend/src/app/core/idl/
 
 # Backend
-cd backend && cp .env.example .env && npm install && npm run dev
+cd backend && cp .env.example .env && npm install && npm run keygen && npm run dev
 
 # Frontend
 cd frontend && npm install && npm start
 ```
+
+### Notas de toolchain (Solana 1.18 / platform-tools rustc 1.75)
+- `Cargo.lock` está fijado a versiones compatibles con rustc 1.75 (lockfile v3, `blake3 1.5.5`, `proc-macro2 1.0.94`, `ahash 0.8.11`, etc.). No correr `cargo update` sin `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback` y volver a `version = 3`.
+- El build del IDL de Anchor 0.30.1 necesita un nightly anterior a 2025: `rustup toolchain install nightly-2024-11-01` y `RUSTUP_TOOLCHAIN=nightly-2024-11-01`.
+- `solana/package.json` usa `mocha 9` y un override de `uuid` para `rpc-websockets` (ts-mocha en CommonJS).
+- Si cambia el program ID, actualizarlo en `frontend/src/environments/*.ts` y `PROGRAM_ID` del backend.
+
+## Límites de crédito (sección 8.1)
+| Situación | Límite on-chain |
+|---|---|
+| Sin ahorro en el pool | 50 USDC |
+| Score 60–74 | 1.2x ahorro libre |
+| Score 75–89 | 1.8x ahorro libre |
+| Score 90–100 | 2.5x ahorro libre |
+
+El ahorro usado queda bloqueado (`locked_as_collateral`) hasta `repay_loan`, y la porción descubierta no puede superar el 5% de `total_liquidity`. El backend replica este límite leyendo `LenderPosition` para no firmar montos que el programa rechazaría.

@@ -22,6 +22,8 @@ pub enum MicrocreditError {
     LoanNotOverdue,
     #[msg("Excede el límite de exposición descubierta")]
     ExceedsUnsecuredCap,
+    #[msg("Excede el límite de crédito según ahorro y score")]
+    ExceedsCreditLimit,
     #[msg("Fondos bloqueados como colateral")]
     CollateralLocked,
     #[msg("Usuario en default")]

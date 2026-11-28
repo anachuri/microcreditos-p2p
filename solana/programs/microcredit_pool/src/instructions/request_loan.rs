@@ -22,6 +22,9 @@ pub struct RequestLoan<'info> {
         seeds = [REPUTATION_SEED, borrower.key().as_ref()], bump
     )]
     pub user_reputation: Account<'info, UserReputation>,
+    /// Ahorro del solicitante en el pool (opcional) usado como colateral parcial.
+    #[account(mut, seeds = [LENDER_SEED, borrower.key().as_ref()], bump = borrower_position.bump)]
+    pub borrower_position: Option<Account<'info, LenderPosition>>,
     #[account(mut, token::mint = pool_state.usdc_mint, token::authority = borrower)]
     pub borrower_token: Account<'info, TokenAccount>,
     /// CHECK: sysvar de instrucciones, validado por dirección
@@ -51,9 +54,22 @@ pub fn handler(
     let message = ed25519::build_agent_message(&ctx.accounts.borrower.key(), amount, score, &verification_hash, expiry_ts);
     ed25519::verify_ed25519_ix(&ctx.accounts.instructions_sysvar, &pool.agent_pubkey, &message, &signature)?;
 
-    // TODO (sección 8.1): multiplicador por score sobre LenderPosition.locked_as_collateral y ONBOARDING_CAP.
+    let savings = ctx
+        .accounts
+        .borrower_position
+        .as_ref()
+        .map(|p| p.deposited.saturating_sub(p.locked_as_collateral))
+        .unwrap_or(0);
+    let credit_limit = if savings == 0 {
+        ONBOARDING_CAP
+    } else {
+        (savings as u128 * collateral_multiplier_bps(score) as u128 / BPS_DENOMINATOR as u128) as u64
+    };
+    require!(amount <= credit_limit, MicrocreditError::ExceedsCreditLimit);
+
+    let collateral = savings.min(amount);
     let max_unsecured = (pool.total_liquidity as u128 * pool.max_unsecured_bps as u128 / BPS_DENOMINATOR as u128) as u64;
-    require!(amount <= max_unsecured.max(ONBOARDING_CAP), MicrocreditError::ExceedsUnsecuredCap);
+    require!(amount - collateral <= max_unsecured, MicrocreditError::ExceedsUnsecuredCap);
 
     let interest = (amount as u128 * pool.interest_rate_bps as u128 / BPS_DENOMINATOR as u128) as u64;
     let seeds: &[&[u8]] = &[POOL_STATE_SEED, &[pool.bump]];
@@ -73,12 +89,17 @@ pub fn handler(
     let loan = &mut ctx.accounts.loan_account;
     loan.borrower = ctx.accounts.borrower.key();
     loan.principal = amount;
+    loan.collateral_locked = collateral;
     loan.amount_to_repay = amount.checked_add(interest).ok_or(MicrocreditError::MathOverflow)?;
     loan.credit_score = score;
     loan.verification_hash = verification_hash;
     loan.due_timestamp = now + LOAN_DURATION_SECS;
     loan.status = LoanStatus::Active;
     loan.bump = ctx.bumps.loan_account;
+
+    if let Some(position) = ctx.accounts.borrower_position.as_mut() {
+        position.locked_as_collateral += collateral;
+    }
 
     let rep = &mut ctx.accounts.user_reputation;
     rep.user = ctx.accounts.borrower.key();

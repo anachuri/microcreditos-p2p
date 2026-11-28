@@ -5,15 +5,18 @@ anchor_version = "0.30.1"
 resolution = true
 skip-lint = false
 
-[programs.localnet]
-microcredit_pool = "11111111111111111111111111111111"
-
 [programs.devnet]
-microcredit_pool = "11111111111111111111111111111111"
+microcredit_pool = "GZnzjmWZyJvbFKeJkHGw2Z11333dyjFfHEUGqoEE9shr"
+
+[programs.localnet]
+microcredit_pool = "GZnzjmWZyJvbFKeJkHGw2Z11333dyjFfHEUGqoEE9shr"
+
+[registry]
+url = "https://api.apr.dev"
 
 [provider]
-cluster = "devnet"
+cluster = "Localnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]
-test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts"
+test = "npx ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts"

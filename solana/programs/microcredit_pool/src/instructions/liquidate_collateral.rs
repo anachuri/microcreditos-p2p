@@ -34,8 +34,13 @@ pub fn handler(ctx: Context<LiquidateCollateral>) -> Result<()> {
     let mut outstanding = loan.principal;
 
     // Nivel 1: colateral propio (ya está en el vault; se descuenta de la posición del deudor).
+    require!(
+        loan.collateral_locked == 0 || ctx.accounts.borrower_position.is_some(),
+        MicrocreditError::CollateralLocked
+    );
+    let mut seized = 0;
     if let Some(position) = ctx.accounts.borrower_position.as_mut() {
-        let seized = position.locked_as_collateral.min(outstanding);
+        seized = loan.collateral_locked.min(position.locked_as_collateral).min(outstanding);
         position.locked_as_collateral -= seized;
         position.deposited = position.deposited.saturating_sub(seized);
         outstanding -= seized;
@@ -62,8 +67,8 @@ pub fn handler(ctx: Context<LiquidateCollateral>) -> Result<()> {
         outstanding -= from_reserve;
     }
 
-    // Nivel 3: pérdida socializada en el pool.
-    pool.total_liquidity = pool.total_liquidity.saturating_sub(outstanding);
+    // Nivel 3: pérdida socializada en el pool. El colateral confiscado sale del saldo del deudor.
+    pool.total_liquidity = pool.total_liquidity.saturating_sub(seized + outstanding);
     pool.total_borrowed = pool.total_borrowed.saturating_sub(loan.principal);
 
     loan.status = LoanStatus::Defaulted;

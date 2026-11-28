@@ -44,6 +44,12 @@ export class SolanaProgramService {
     return PublicKey.findProgramAddressSync(buffers, new PublicKey(environment.programId))[0];
   }
 
+  /** PDA del ahorro del usuario en el pool, o null si nunca depositó (colateral opcional). */
+  private async borrowerPosition(user: PublicKey): Promise<PublicKey | null> {
+    const position = this.pda('lender', user);
+    return (await this.wallet.connection.getAccountInfo(position)) ? position : null;
+  }
+
   private async userUsdcAta(user: PublicKey): Promise<PublicKey> {
     return getAssociatedTokenAddress(new PublicKey(environment.usdcMint), user);
   }
@@ -97,7 +103,12 @@ export class SolanaProgramService {
       new BN(evaluation.expiryTs),
       Array.from(signature),
     )
-      .accounts({ borrower, borrowerToken: await this.userUsdcAta(borrower), instructionsSysvar: SYSVAR_INSTRUCTIONS_PUBKEY })
+      .accountsPartial({
+        borrower,
+        borrowerToken: await this.userUsdcAta(borrower),
+        borrowerPosition: await this.borrowerPosition(borrower),
+        instructionsSysvar: SYSVAR_INSTRUCTIONS_PUBKEY,
+      } as any)
       .preInstructions([ed25519Ix])
       .rpc();
     return this.done(sig);
@@ -106,7 +117,11 @@ export class SolanaProgramService {
   async repayLoan(): Promise<string> {
     const borrower = this.requireWallet();
     const sig = await this.program.methods['repayLoan']()
-      .accounts({ borrower, borrowerToken: await this.userUsdcAta(borrower) })
+      .accountsPartial({
+        borrower,
+        borrowerToken: await this.userUsdcAta(borrower),
+        borrowerPosition: await this.borrowerPosition(borrower),
+      } as any)
       .rpc();
     return this.done(sig);
   }

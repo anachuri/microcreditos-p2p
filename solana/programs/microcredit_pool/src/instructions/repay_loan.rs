@@ -20,6 +20,8 @@ pub struct RepayLoan<'info> {
     pub loan_account: Account<'info, LoanAccount>,
     #[account(mut, seeds = [REPUTATION_SEED, borrower.key().as_ref()], bump = user_reputation.bump)]
     pub user_reputation: Account<'info, UserReputation>,
+    #[account(mut, seeds = [LENDER_SEED, borrower.key().as_ref()], bump = borrower_position.bump)]
+    pub borrower_position: Option<Account<'info, LenderPosition>>,
     #[account(mut, token::mint = pool_state.usdc_mint, token::authority = borrower)]
     pub borrower_token: Account<'info, TokenAccount>,
     pub token_program: Program<'info, Token>,
@@ -30,6 +32,7 @@ pub fn handler(ctx: Context<RepayLoan>) -> Result<()> {
     require!(loan.status == LoanStatus::Active, MicrocreditError::LoanNotActive);
 
     let principal = loan.principal;
+    let collateral = loan.collateral_locked;
     let interest = loan.amount_to_repay - loan.principal;
     let reserve_cut = interest * RESERVE_FEE_BPS / BPS_DENOMINATOR;
     let to_pool = loan.amount_to_repay - reserve_cut;
@@ -41,6 +44,9 @@ pub fn handler(ctx: Context<RepayLoan>) -> Result<()> {
     }
 
     ctx.accounts.loan_account.status = LoanStatus::Repaid;
+    if let Some(position) = ctx.accounts.borrower_position.as_mut() {
+        position.locked_as_collateral = position.locked_as_collateral.saturating_sub(collateral);
+    }
 
     let rep = &mut ctx.accounts.user_reputation;
     rep.loans_repaid += 1;

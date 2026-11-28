@@ -40,6 +40,12 @@ pub fn verify_ed25519_ix(
     require!(data.len() >= 16 && data[0] == 1, MicrocreditError::InvalidAgentSignature);
     let read_u16 = |i: usize| u16::from_le_bytes([data[i], data[i + 1]]) as usize;
     let (sig_off, pk_off, msg_off, msg_len) = (read_u16(2), read_u16(6), read_u16(10), read_u16(12));
+    // Los datos verificados deben estar dentro de la misma instrucción Ed25519 (index = u16::MAX).
+    let same_ix = u16::MAX as usize;
+    require!(
+        read_u16(4) == same_ix && read_u16(8) == same_ix && read_u16(14) == same_ix,
+        MicrocreditError::InvalidAgentSignature
+    );
 
     let pk = data.get(pk_off..pk_off + 32).ok_or(MicrocreditError::InvalidAgentSignature)?;
     let sig = data.get(sig_off..sig_off + 64).ok_or(MicrocreditError::InvalidAgentSignature)?;

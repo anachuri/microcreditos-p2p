@@ -1,7 +1,7 @@
 export const environment = {
   apiUrl: 'http://localhost:3000/api',
   rpcUrl: 'https://api.devnet.solana.com',
-  programId: '11111111111111111111111111111111',
+  programId: 'GZnzjmWZyJvbFKeJkHGw2Z11333dyjFfHEUGqoEE9shr',
   usdcMint: '',
   explorerCluster: 'devnet',
 };

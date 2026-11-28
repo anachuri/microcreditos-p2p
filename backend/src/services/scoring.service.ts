@@ -10,6 +10,15 @@ import { buildAgentMessage, signMessage } from './signer.service.js';
 const USDC_DECIMALS = 6;
 const BASE_LIMIT_USDC = 100;
 const ARCA_LIMIT_USDC = 500;
+/** Debe coincidir con ONBOARDING_CAP del programa. */
+const ONBOARDING_CAP_USDC = 50;
+
+/** Límite on-chain (sección 8.1): sin ahorro 50 USDC; con ahorro, multiplicador por score. */
+export function onchainCreditLimitUsdc(score: number, savingsUsdc: number): number {
+  if (savingsUsdc <= 0) return ONBOARDING_CAP_USDC;
+  const multiplier = score >= 90 ? 2.5 : score >= 75 ? 1.8 : score >= 60 ? 1.2 : 0;
+  return Math.floor(savingsUsdc * multiplier * 1_000_000) / 1_000_000;
+}
 
 export async function evaluateCredit(input: EvaluateCreditInput): Promise<CreditEvaluation> {
   const [bcra, onchain, arca] = await Promise.all([
@@ -33,7 +42,11 @@ export async function evaluateCredit(input: EvaluateCreditInput): Promise<Credit
     }
   }
   score = Math.round(Math.max(0, Math.min(100, score)));
-  maxApprovedUsdc = Math.min(maxApprovedUsdc, input.requestedAmountUsdc);
+  maxApprovedUsdc = Math.min(
+    maxApprovedUsdc,
+    input.requestedAmountUsdc,
+    onchainCreditLimitUsdc(score, onchain.availableSavingsUsdc),
+  );
 
   const timestamp = Math.floor(Date.now() / 1000);
   const expiryTs = timestamp + env.AUTHORIZATION_TTL_SECONDS;

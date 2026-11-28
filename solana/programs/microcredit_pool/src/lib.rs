@@ -8,7 +8,7 @@ pub mod utils;
 
 use instructions::*;
 
-declare_id!("11111111111111111111111111111111");
+declare_id!("GZnzjmWZyJvbFKeJkHGw2Z11333dyjFfHEUGqoEE9shr");
 
 #[program]
 pub mod microcredit_pool {

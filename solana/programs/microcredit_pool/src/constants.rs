@@ -15,3 +15,13 @@ pub const DEFAULT_MAX_UNSECURED_BPS: u16 = 500;
 pub const ONBOARDING_CAP: u64 = 50_000_000;
 pub const LOAN_DURATION_SECS: i64 = 30 * 24 * 60 * 60;
 pub const REPUTATION_SCORE_BONUS: u8 = 5;
+
+/// Multiplicador (en bps) sobre el ahorro bloqueado según score (sección 8.1).
+pub fn collateral_multiplier_bps(score: u8) -> u64 {
+    match score {
+        90..=100 => 25_000,
+        75..=89 => 18_000,
+        60..=74 => 12_000,
+        _ => 0,
+    }
+}
