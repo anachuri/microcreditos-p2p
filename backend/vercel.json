@@ -1,4 +1,8 @@
 {
+  "buildCommand": "npm run build:web",
+  "functions": {
+    "src/app.ts": { "includeFiles": "public/**" }
+  },
   "rewrites": [
     {
       "source": "/((?!api/|health|index.html).+)",

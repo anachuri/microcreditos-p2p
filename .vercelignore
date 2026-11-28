@@ -3,4 +3,3 @@ solana/
 frontend/.angular
 **/dist
 **/.env
-backend/public/
