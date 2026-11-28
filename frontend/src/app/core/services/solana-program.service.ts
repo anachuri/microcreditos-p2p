@@ -9,7 +9,8 @@ import type { CreditEvaluation } from './ai-agent.service';
 import { WalletService } from './wallet.service';
 
 const USDC_DECIMALS = 6;
-const toBaseUnits = (usdc: number) => new BN(Math.round(usdc * 10 ** USDC_DECIMALS));
+// Trunca a 6 decimales, tolerando el error de punto flotante (8.37 * 1e6 = 8369999.999…).
+const toBaseUnits = (usdc: number) => new BN(Math.floor(Math.round(usdc * 10 ** (USDC_DECIMALS + 3)) / 1000));
 
 /** Debe coincidir con utils/ed25519.rs::build_agent_message del programa. */
 function buildAgentMessage(borrower: PublicKey, amount: BN, score: number, hash: Buffer, expiryTs: number): Uint8Array {
