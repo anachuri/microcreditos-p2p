@@ -3,13 +3,13 @@
   <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-sol-soft">Crédito inteligente</p>
   <h1 class="mb-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Pedí tu crédito en <span class="text-gradient-mint">USDC</span></h1>
   <p class="max-w-2xl text-sm text-slate-400">
-    Sin banco, sin sobregarantías. El Agente IA evalúa tu historial BCRA/ARCA y el desembolso llega a tu billetera en segundos.
+    Sin banco, sin sobregarantías. Elegí tu jurisdicción fiscal, el Agente IA evalúa tu historial y el desembolso llega a tu billetera en segundos.
   </p>
 </header>
 
 <!-- Stepper de 3 pasos -->
 <ol class="mb-8 grid gap-3 sm:grid-cols-3">
-  @for (s of steps; track s.n) {
+  @for (s of steps(); track s.n) {
     <li class="glass-card-inner flex items-center gap-3 p-4 transition-colors duration-300"
         [ngClass]="step() >= s.n ? 'border-mint/40 bg-mint/[0.04]' : ''">
       <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors duration-300"
@@ -30,10 +30,30 @@
     <div class="glow-mint opacity-20"></div>
     <h2 class="text-lg font-semibold">Tus datos</h2>
 
+    <!-- Selector de país / jurisdicción fiscal -->
+    <div>
+      <span class="label-dark">País / Jurisdicción fiscal</span>
+      <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="País / Jurisdicción fiscal">
+        @for (c of countries; track c.code) {
+          <button type="button" (click)="country = c.code"
+                  class="rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all duration-200"
+                  [ngClass]="country === c.code
+                    ? 'border-mint/60 bg-mint/10 text-mint shadow-glow'
+                    : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-slate-200'">
+            {{ c.flag }} {{ c.name }}
+          </button>
+        }
+      </div>
+    </div>
+
     <label class="block">
-      <span class="label-dark">CUIT / CUIL</span>
-      <input name="cuit" [(ngModel)]="cuit" maxlength="11" class="input-dark" placeholder="20123456789" required />
-      <span class="mt-1 block text-xs text-slate-500">Solo números, sin guiones. Tus datos no se guardan on-chain.</span>
+      <span class="label-dark">{{ selectedCountry().taxIdLabel }}</span>
+      <input name="taxId" [(ngModel)]="taxId" [attr.maxlength]="selectedCountry().taxIdMaxLength"
+             class="input-dark" [placeholder]="selectedCountry().taxIdPlaceholder"
+             [required]="selectedCountry().taxIdPattern !== null" />
+      <span class="mt-1 block text-xs" [ngClass]="taxId && !taxIdValid() ? 'text-ember' : 'text-slate-500'">
+        {{ taxId && !taxIdValid() ? 'Formato inválido para ' + selectedCountry().name + '.' : selectedCountry().taxIdHint }}
+      </span>
     </label>
 
     <!-- Simulador interactivo -->
@@ -54,7 +74,7 @@
     </div>
 
     <label class="block">
-      <span class="label-dark">Constancia ARCA / Monotributo (PDF, opcional)</span>
+      <span class="label-dark">{{ selectedCountry().pdfLabel }}</span>
       <input type="file" accept="application/pdf" (change)="onFile($event)"
              class="w-full rounded-2xl border border-dashed border-white/15 bg-obsidian/40 px-4 py-3 text-sm text-slate-400
                     file:mr-3 file:rounded-xl file:border-0 file:bg-sol file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white" />
@@ -64,12 +84,12 @@
       <input name="consent" type="checkbox" [(ngModel)]="consent"
              class="mt-0.5 h-4 w-4 rounded accent-mint" />
       <span class="text-slate-300">
-        <strong class="text-slate-100">Consentimiento Ley 25.326.</strong>
-        Autorizo la consulta de mis datos crediticios en BCRA/ARCA y su evaluación automatizada por el Agente IA.
+        <strong class="text-slate-100">{{ selectedCountry().consentTitle }}</strong>
+        {{ selectedCountry().consentText }}
       </span>
     </label>
 
-    <button type="submit" class="btn-violet w-full" [disabled]="!consent || busy()">
+    <button type="submit" class="btn-violet w-full" [disabled]="!consent || !taxIdValid() || busy()">
       @if (analyzing()) { Evaluando con Agente IA… } @else { Analizar con Agente IA }
     </button>
     @if (error()) { <p class="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">{{ error() }}</p> }
@@ -96,7 +116,7 @@
         </div>
         <div class="skeleton h-16 w-full"></div>
         <div class="skeleton h-10 w-full"></div>
-        <p class="text-center text-xs text-sol-soft">El Agente IA está consultando BCRA, ARCA y tu actividad on-chain…</p>
+        <p class="text-center text-xs text-sol-soft">El Agente IA está evaluando {{ selectedCountry().analysisDesc }}…</p>
       </div>
     } @else {
       @if (evaluation(); as ev) {
@@ -119,7 +139,11 @@
             Riesgo: <strong [class.text-mint]="ev.riskLevel === 'BAJO'"
                             [class.text-ember]="ev.riskLevel === 'MEDIO'"
                             [class.text-red-400]="ev.riskLevel === 'ALTO' || ev.riskLevel === 'RECHAZADO'">{{ ev.riskLevel }}</strong>
-            · BCRA situación {{ ev.bcraStatus }}@if (ev.arcaCategory) { · ARCA cat. {{ ev.arcaCategory }}}
+            @if (ev.countryCode === 'AR') {
+              · BCRA situación {{ ev.bcraStatus }}@if (ev.arcaCategory) { · ARCA cat. {{ ev.arcaCategory }}}
+            } @else {
+              · {{ countryByCode(ev.countryCode).flag }} {{ countryByCode(ev.countryCode).name }} · On-Chain
+            }
           </p>
           <p class="text-slate-300">
             Aprobado: <strong class="text-mint">{{ ev.maxApprovedUsdc }} USDC</strong>
@@ -152,7 +176,7 @@
       <div class="flex h-full min-h-52 flex-col items-center justify-center gap-3 text-center">
         <span class="flex h-14 w-14 items-center justify-center rounded-3xl bg-sol/15 text-2xl text-sol-soft">✦</span>
         <p class="max-w-xs text-sm text-slate-400">
-          Completá tu CUIT y aceptá el consentimiento para que el Agente IA calcule tu score crediticio.
+          Elegí tu país, completá tu identidad fiscal y aceptá el consentimiento para que el Agente IA calcule tu score.
         </p>
       </div>
       }

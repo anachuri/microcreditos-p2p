@@ -39,8 +39,8 @@ import { WalletService } from '../../../core/services/wallet.service';
               <div class="glass-card absolute right-0 top-11 z-50 w-72 p-3 shadow-2xl">
                 <p class="mb-2 px-1 text-xs text-slate-400">Atajos para probar todo el flujo en menos de 15 segundos.</p>
                 <button class="w-full rounded-xl px-3 py-2 text-left text-sm text-slate-200 transition-colors hover:bg-white/[0.06]"
-                        (click)="fillDemoCuit()">
-                  Autocompletar CUIT de prueba
+                        (click)="fillDemoIdentity()">
+                  Autocompletar identidad de prueba
                 </button>
                 <button class="w-full rounded-xl px-3 py-2 text-left text-sm text-slate-200 transition-colors hover:bg-white/[0.06] disabled:opacity-40"
                         [disabled]="!wallet.connected() || demo.airdropBusy()" (click)="demo.requestSolAirdrop()">
@@ -106,8 +106,8 @@ export class NavbarComponent {
     { path: '/como-funciona', label: 'Cómo funciona' },
   ];
 
-  fillDemoCuit(): void {
-    this.demo.autofillCuit();
+  fillDemoIdentity(): void {
+    this.demo.autofillIdentity();
     this.demoOpen.set(false);
     this.router.navigateByUrl('/pedir-credito');
   }

@@ -2,6 +2,7 @@ import { DecimalPipe, NgClass } from '@angular/common';
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AiAgentService, CreditEvaluation } from '../../core/services/ai-agent.service';
+import { COUNTRIES, CountryCode, countryByCode } from '../../core/config/countries';
 import { DemoService } from '../../core/services/demo.service';
 import { SolanaProgramService } from '../../core/services/solana-program.service';
 import { WalletService } from '../../core/services/wallet.service';
@@ -17,15 +18,18 @@ const MAX_MULTIPLIER = 2.5;
   templateUrl: './borrower.component.html',
 })
 export class BorrowerComponent implements OnInit {
+  readonly countryByCode = countryByCode;
   readonly wallet = inject(WalletService);
   private agent = inject(AiAgentService);
   private program = inject(SolanaProgramService);
   private demo = inject(DemoService);
 
-  cuit = '';
+  readonly countries = COUNTRIES;
+  country: CountryCode = 'AR';
+  taxId = '';
   requestedAmount = 100;
   consent = false;
-  arcaPdf: File | null = null;
+  fiscalPdf: File | null = null;
 
   readonly evaluation = signal<CreditEvaluation | null>(null);
   readonly busy = signal(false);
@@ -45,18 +49,25 @@ export class BorrowerComponent implements OnInit {
     if (score >= 60) return '#F59E0B';
     return '#F87171';
   });
+  readonly selectedCountry = computed(() => countryByCode(this.country));
+  readonly taxIdValid = computed(() => {
+    const pattern = this.selectedCountry().taxIdPattern;
+    if (!pattern) return true; // GLOBAL: tax ID opcional
+    return pattern.test(this.taxId.trim());
+  });
   readonly step = computed(() => (this.loanTx() ? 3 : this.evaluation() ? 2 : 1));
-  readonly steps = [
-    { n: 1, title: 'Identidad', desc: 'CUIT + Consentimiento Ley 25.326' },
-    { n: 2, title: 'Análisis Agente IA', desc: 'BCRA + ARCA + On-Chain' },
+  readonly steps = computed(() => [
+    { n: 1, title: 'Identidad', desc: `${this.selectedCountry().taxIdLabel} + consentimiento` },
+    { n: 2, title: 'Análisis Agente IA', desc: this.selectedCountry().analysisDesc },
     { n: 3, title: 'Desembolso', desc: 'USDC instantáneo a tu billetera' },
-  ];
+  ]);
 
   constructor() {
     effect(() => {
-      const cuit = this.demo.consumeCuit();
-      if (cuit) {
-        this.cuit = cuit;
+      const identity = this.demo.consumeIdentity();
+      if (identity) {
+        this.country = identity.countryCode as CountryCode;
+        this.taxId = identity.taxId;
         this.consent = true;
       }
     });
@@ -73,21 +84,23 @@ export class BorrowerComponent implements OnInit {
   }
 
   onFile(event: Event) {
-    this.arcaPdf = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.fiscalPdf = (event.target as HTMLInputElement).files?.[0] ?? null;
   }
 
   async analyze() {
     const pk = this.wallet.publicKey();
     if (!pk) return this.error.set('Conectá tu billetera primero');
+    if (!this.taxIdValid()) return this.error.set(`Revisá tu ${this.selectedCountry().taxIdLabel}`);
     this.analyzing.set(true);
     await this.guard(async () => {
       this.evaluation.set(
         await this.agent.evaluateCredit({
-          cuit: this.cuit,
+          countryCode: this.country,
+          taxId: this.taxId.trim(),
           walletAddress: pk.toBase58(),
-          requestedAmountUsdc: this.requestedAmount,
+          requestedAmount: this.requestedAmount,
           consentAccepted: this.consent,
-          arcaPdf: this.arcaPdf,
+          pdfFile: this.fiscalPdf,
         }),
       );
     });
