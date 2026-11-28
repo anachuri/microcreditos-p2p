@@ -36,6 +36,16 @@ cd frontend && npm install && npm start
 - `solana/package.json` usa `mocha 9` y un override de `uuid` para `rpc-websockets` (ts-mocha en CommonJS).
 - Si cambia el program ID, actualizarlo en `frontend/src/environments/*.ts` y `PROGRAM_ID` del backend.
 
+## Devnet
+| Recurso | Dirección |
+|---|---|
+| Programa `microcredit_pool` | [`GZnzjmWZyJvbFKeJkHGw2Z11333dyjFfHEUGqoEE9shr`](https://explorer.solana.com/address/GZnzjmWZyJvbFKeJkHGw2Z11333dyjFfHEUGqoEE9shr?cluster=devnet) |
+| `PoolState` | `7F9pMRudV55G1L8Q6xffNPMZaGp6mb8w94pL1kTSK1u8` |
+| USDC (Circle Devnet) | `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` |
+| Agente IA (pubkey) | `3jFnJg4jq2qkdxkN1UxNVx8MfHPPmwWYupNLPDPBfkkw` |
+
+Pool inicializado con `interest_rate_bps = 500` vía `solana/scripts/init-devnet.ts`. La clave privada del agente no está en el repo: el backend la lee de `AGENT_PRIVATE_KEY` en `backend/.env`. USDC de prueba: https://faucet.circle.com (Solana Devnet).
+
 ## Límites de crédito (sección 8.1)
 | Situación | Límite on-chain |
 |---|---|
