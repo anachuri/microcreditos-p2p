@@ -61,14 +61,21 @@ export class BorrowerComponent implements OnInit {
     this.kycApproval.set(null);
     this.kycSessionId.set(null);
     this.kycError.set(null);
+    // Una oferta evaluada para otra identidad no debe quedar disponible.
+    this.evaluation.set(null);
+    this.loanTx.set(null);
     const pk = this.wallet.publicKey();
-    const token = pk && this.cuit ? localStorage.getItem(this.kyc.tokenKey(pk.toBase58(), this.countryCode, this.cuit)) : null;
-    if (token) this.kycApproval.set({ verified: true, verificationHash: '', kycToken: token, binding: 'exists' });
+    const key = pk && this.cuit ? this.kyc.tokenKey(pk.toBase58(), this.countryCode, this.cuit) : null;
+    const token = key ? localStorage.getItem(key) : null;
+    // Token = "<exp>.<mac>": si venció, se descarta y se vuelve a ofrecer la verificación.
+    if (key && token && Number(token.split('.')[0]) <= Date.now() / 1000) localStorage.removeItem(key);
+    else if (token) this.kycApproval.set({ verified: true, verificationHash: '', kycToken: token, binding: 'exists' });
   }
 
   async startKyc() {
     const pk = this.wallet.publicKey();
     if (!pk) return this.kycError.set('Conectá tu billetera primero');
+    this.evaluation.set(null);
     await this.kycGuard(async () => {
       const session = await this.kyc.startSession({
         walletAddress: pk.toBase58(),
