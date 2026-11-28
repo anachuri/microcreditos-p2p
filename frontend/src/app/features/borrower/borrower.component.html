@@ -35,7 +35,7 @@
       <p class="my-3 text-sm text-slate-300">{{ ev.reasoning }}</p>
       <p>Monto aprobado: <strong>{{ ev.maxApprovedUsdc }} USDC</strong></p>
       <p class="truncate text-xs text-slate-500">Hash: {{ ev.verificationHash }}</p>
-      <button class="mt-4 w-full rounded bg-emerald-600 py-2 disabled:opacity-50" [disabled]="ev.score < 60 || busy()" (click)="requestLoan()">
+      <button class="mt-4 w-full rounded bg-emerald-600 py-2 disabled:opacity-50" [disabled]="ev.score < 60 || ev.maxApprovedUsdc <= 0 || busy()" (click)="requestLoan()">
         Recibir {{ ev.maxApprovedUsdc }} USDC
       </button>
     } @else {
