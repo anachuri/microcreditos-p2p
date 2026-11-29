@@ -38,7 +38,7 @@ import { WalletService } from '../../../core/services/wallet.service';
               <span class="text-[10px] transition-transform" [class.rotate-180]="langOpen()">▾</span>
             </button>
             @if (langOpen()) {
-              <ul class="glass-card absolute right-0 top-10 z-50 w-40 p-1.5 shadow-2xl" role="listbox" [attr.aria-label]="t().nav.language">
+              <ul class="glass-card absolute left-0 sm:left-auto sm:right-0 top-10 z-50 w-40 p-1.5 shadow-2xl" role="listbox" [attr.aria-label]="t().nav.language">
                 @for (l of languages; track l.code) {
                   <li role="option" [attr.aria-selected]="l.code === i18n.lang()">
                     <button class="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-white/[0.06]"
@@ -58,7 +58,7 @@ import { WalletService } from '../../../core/services/wallet.service';
               {{ t().nav.shortcuts }} <span class="text-[10px] transition-transform" [class.rotate-180]="demoOpen()">▾</span>
             </button>
             @if (demoOpen()) {
-              <div class="glass-card absolute right-0 top-10 z-50 w-64 p-2 shadow-2xl">
+              <div class="glass-card absolute left-0 sm:left-auto sm:right-0 top-10 z-50 w-64 p-2 shadow-2xl">
                 <p class="mb-1 px-3 pt-1 text-[11px] uppercase tracking-widest text-slate-500">Devnet</p>
                 <button class="w-full rounded-xl px-3 py-2 text-left text-sm text-slate-200 transition-colors hover:bg-white/[0.06]"
                         (click)="fillDemoIdentity()">
