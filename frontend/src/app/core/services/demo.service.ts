@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { LAMPORTS_PER_SOL } from '@solana/web3.js';
+import { I18nService } from '../i18n/i18n.service';
 import { WalletService } from './wallet.service';
 
 /** Identidad fiscal de ejemplo para autocompletar el formulario en demos. */
@@ -8,6 +9,7 @@ export const DEMO_IDENTITY = { countryCode: 'AR', taxId: '20123456789' } as cons
 @Injectable({ providedIn: 'root' })
 export class DemoService {
   private wallet = inject(WalletService);
+  private i18n = inject(I18nService);
 
   /** Identidad sugerida por el Modo Demo; la consume la vista de crédito. */
   readonly suggestedIdentity = signal<{ countryCode: string; taxId: string } | null>(null);
@@ -34,9 +36,9 @@ export class DemoService {
       const sig = await this.wallet.connection.requestAirdrop(pk, 0.5 * LAMPORTS_PER_SOL);
       await this.wallet.connection.confirmTransaction(sig, 'confirmed');
       await this.wallet.refreshBalances();
-      this.airdropMessage.set('Recibiste 0.5 SOL de prueba para las fees de red.');
+      this.airdropMessage.set(this.i18n.t().demo.airdropOk);
     } catch {
-      this.airdropMessage.set('El faucet de Devnet está saturado. Probá de nuevo en unos segundos.');
+      this.airdropMessage.set(this.i18n.t().demo.airdropFail);
     } finally {
       this.airdropBusy.set(false);
     }

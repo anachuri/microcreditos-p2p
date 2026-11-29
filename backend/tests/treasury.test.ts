@@ -24,6 +24,15 @@ describe('parseIntentHeuristic', () => {
   it('detecta meta', () => {
     expect(parseIntentHeuristic('Meta $200 USDC para stock')).toEqual({ ruleType: 'RECURRING_TARGET', targetAmountUsdc: 200 });
   });
+  it('entiende las sugerencias en inglés y portugués', () => {
+    expect(parseIntentHeuristic('Save 15% of my income')).toEqual({ ruleType: 'PERCENTAGE_ON_INFLOW', percentage: 15 });
+    expect(parseIntentHeuristic('Goal $200 USDC for stock')).toEqual({ ruleType: 'RECURRING_TARGET', targetAmountUsdc: 200 });
+    expect(parseIntentHeuristic('Auto-pay installment with yield').ruleType).toBe('AUTO_REPAY_SURPLUS');
+    expect(parseIntentHeuristic('Meta $200 USDC para estoque')).toEqual({ ruleType: 'RECURRING_TARGET', targetAmountUsdc: 200 });
+    expect(parseIntentHeuristic('Pagar parcela automaticamente com o rendimento').ruleType).toBe('AUTO_REPAY_SURPLUS');
+    expect(parseIntentHeuristic('Save 10 USDC per week')).toMatchObject({ ruleType: 'RECURRING_TARGET', recurringAmountUsdc: 10, frequency: 'WEEKLY' });
+    expect(parseIntentHeuristic('Poupar 30 USDC por mês')).toMatchObject({ ruleType: 'RECURRING_TARGET', recurringAmountUsdc: 30, frequency: 'MONTHLY' });
+  });
 });
 
 describe('buildRule', () => {

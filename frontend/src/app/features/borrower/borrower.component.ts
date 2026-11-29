@@ -3,8 +3,9 @@ import { Component, OnInit, computed, effect, inject, signal } from '@angular/co
 import { FormsModule } from '@angular/forms';
 import { AiAgentService, CreditEvaluation } from '../../core/services/ai-agent.service';
 import { COUNTRIES, CountryCode, countryByCode } from '../../core/config/countries';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { DemoService } from '../../core/services/demo.service';
-import { DocumentType, JURISDICTIONS, KycApproval, KycService } from '../../core/services/kyc.service';
+import { DocumentType, KycApproval, KycService } from '../../core/services/kyc.service';
 import { SolanaProgramService } from '../../core/services/solana-program.service';
 import { WalletService } from '../../core/services/wallet.service';
 import { environment } from '../../../environments/environment';
@@ -21,6 +22,7 @@ const MAX_MULTIPLIER = 2.5;
 export class BorrowerComponent implements OnInit {
   readonly countryByCode = countryByCode;
   readonly wallet = inject(WalletService);
+  readonly t = inject(I18nService).t;
   private agent = inject(AiAgentService);
   private program = inject(SolanaProgramService);
   private demo = inject(DemoService);
@@ -43,8 +45,13 @@ export class BorrowerComponent implements OnInit {
     return (this.country === 'BR' && d.length === 14) || (this.country === 'MX' && this.taxId.trim().length === 12);
   }
 
-  get jurisdiction() {
-    return JURISDICTIONS.find((j) => j.code === this.country)!;
+  countryText(code: CountryCode) {
+    return this.t().countries[code];
+  }
+
+  /** Textos del país seleccionado en el idioma activo. */
+  ct() {
+    return this.countryText(this.country);
   }
 
   /** Sugiere el número de documento a partir del identificador fiscal (útil para la demo). */
@@ -82,7 +89,7 @@ export class BorrowerComponent implements OnInit {
 
   async startKyc() {
     const pk = this.wallet.publicKey();
-    if (!pk) return this.kycError.set('Conectá tu billetera primero');
+    if (!pk) return this.kycError.set(this.t().common.connectWalletFirst);
     this.evaluation.set(null);
     await this.kycGuard(async () => {
       const session = await this.kyc.startSession({
@@ -129,7 +136,7 @@ export class BorrowerComponent implements OnInit {
     try {
       await fn();
     } catch (e: any) {
-      this.kycError.set(e?.error?.message ?? e?.error?.error ?? e?.message ?? 'Error en la verificación');
+      this.kycError.set(e?.error?.message ?? e?.error?.error ?? e?.message ?? this.t().borrower.kycError);
     } finally {
       this.kycBusy.set(false);
     }
@@ -165,10 +172,11 @@ export class BorrowerComponent implements OnInit {
   }
   readonly step = computed(() => (this.loanTx() ? 3 : this.evaluation() ? 2 : 1));
   steps() {
+    const s = this.t().borrower.steps;
     return [
-      { n: 1, title: 'Identidad', desc: `${this.selectedCountry().taxIdLabel} + KYC + consentimiento` },
-      { n: 2, title: 'Análisis Agente IA', desc: this.selectedCountry().analysisDesc },
-      { n: 3, title: 'Desembolso', desc: 'USDC instantáneo a tu billetera' },
+      { n: 1, title: s.identity, desc: s.identityDesc(this.ct().taxIdLabel) },
+      { n: 2, title: s.analysis, desc: this.ct().analysisDesc },
+      { n: 3, title: s.disbursement, desc: s.disbursementDesc },
     ];
   }
 
@@ -200,8 +208,8 @@ export class BorrowerComponent implements OnInit {
 
   async analyze() {
     const pk = this.wallet.publicKey();
-    if (!pk) return this.error.set('Conectá tu billetera primero');
-    if (!this.taxIdValid()) return this.error.set(`Revisá tu ${this.selectedCountry().taxIdLabel}`);
+    if (!pk) return this.error.set(this.t().common.connectWalletFirst);
+    if (!this.taxIdValid()) return this.error.set(this.t().borrower.checkTaxId(this.ct().taxIdLabel));
     this.analyzing.set(true);
     await this.guard(async () => {
       this.evaluation.set(
@@ -243,7 +251,7 @@ export class BorrowerComponent implements OnInit {
     try {
       await fn();
     } catch (e: any) {
-      this.error.set(e?.error?.message ?? e?.error?.error ?? e?.message ?? 'Error inesperado');
+      this.error.set(e?.error?.message ?? e?.error?.error ?? e?.message ?? this.t().common.unexpectedError);
     } finally {
       this.busy.set(false);
     }

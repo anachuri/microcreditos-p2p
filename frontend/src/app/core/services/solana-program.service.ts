@@ -6,6 +6,7 @@ import bs58 from 'bs58';
 import idl from '../idl/microcredit_pool.json';
 import { environment } from '../../../environments/environment';
 import type { CreditEvaluation } from './ai-agent.service';
+import { I18nService } from '../i18n/i18n.service';
 import { WalletService } from './wallet.service';
 
 const USDC_DECIMALS = 6;
@@ -40,6 +41,7 @@ export interface PoolMetrics {
 @Injectable({ providedIn: 'root' })
 export class SolanaProgramService {
   private wallet = inject(WalletService);
+  private i18n = inject(I18nService);
   readonly lastTxSignature = signal<string | null>(null);
   /** Compartido entre Tesorería y Pedir Crédito para recalcular el límite al depositar. */
   readonly savings = signal<SavingsPosition | null>(null);
@@ -217,7 +219,7 @@ export class SolanaProgramService {
 
   private requireWallet(): PublicKey {
     const pk = this.wallet.publicKey();
-    if (!pk) throw new Error('Conectá tu wallet primero');
+    if (!pk) throw new Error(this.i18n.t().common.connectWalletFirst);
     return pk;
   }
 

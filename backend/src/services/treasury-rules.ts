@@ -5,20 +5,20 @@ const ONBOARDING_CAP_USDC = 50;
 const PERIODS_PER_MONTH = { DAILY: 30, WEEKLY: 4.33, MONTHLY: 1 } as const;
 export const round2 = (n: number) => Math.round(n * 100) / 100;
 
-/** Fallback sin LLM: reconoce porcentajes, montos y frecuencia en español. */
+/** Fallback sin LLM: reconoce porcentajes, montos y frecuencia en español, inglés y portugués. */
 export function parseIntentHeuristic(rule: string): ParsedIntent {
   const text = rule.toLowerCase();
   const pct = text.match(/(\d+(?:[.,]\d+)?)\s*%/);
-  const amount = text.match(/\$?\s*(\d+(?:[.,]\d+)?)\s*(?:usdc|usd|d[oó]lares)?/);
-  const frequency = /semana|semanal/.test(text) ? 'WEEKLY' : /d[ií]a|diari/.test(text) ? 'DAILY' : /mes|mensual/.test(text) ? 'MONTHLY' : undefined;
+  const amount = text.match(/\$?\s*(\d+(?:[.,]\d+)?)\s*(?:usdc|usd|d[oó]lares|dollars)?/);
+  const frequency = /semana|week/.test(text) ? 'WEEKLY' : /d[ií]a|diari|\bday|daily/.test(text) ? 'DAILY' : /\bm[eê]s|mensal|month/.test(text) ? 'MONTHLY' : undefined;
   const num = (m: RegExpMatchArray | null) => (m ? Number(m[1].replace(',', '.')) : undefined);
 
-  if (/cuota|pagar|repag/.test(text) && /rendimiento|excedente|sobrante|inter[eé]s/.test(text) && !frequency) {
+  if (/cuota|parcela|installment|pagar|repag|\bpay/.test(text) && /rendimiento|rendimento|excedente|sobrante|inter[eé]s|juros|yield|surplus|interest/.test(text) && !frequency) {
     return { ruleType: 'AUTO_REPAY_SURPLUS', percentage: num(pct) };
   }
   if (pct) return { ruleType: 'PERCENTAGE_ON_INFLOW', percentage: num(pct) };
   if (frequency) return { ruleType: 'RECURRING_TARGET', recurringAmountUsdc: num(amount), frequency };
-  if (/meta|objetivo|juntar/.test(text)) return { ruleType: 'RECURRING_TARGET', targetAmountUsdc: num(amount) };
+  if (/meta|objetivo|juntar|goal|target/.test(text)) return { ruleType: 'RECURRING_TARGET', targetAmountUsdc: num(amount) };
   return { ruleType: 'AUTO_REPAY_SURPLUS' };
 }
 

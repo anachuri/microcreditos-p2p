@@ -1,9 +1,9 @@
 <header class="relative mb-8">
   <div class="glow-violet"></div>
-  <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-sol-soft">Crédito inteligente</p>
-  <h1 class="mb-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Pedí tu crédito en <span class="text-gradient-mint">USDC</span></h1>
+  <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-sol-soft">{{ t().borrower.eyebrow }}</p>
+  <h1 class="mb-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{{ t().borrower.titlePre }} <span class="text-gradient-mint">USDC</span></h1>
   <p class="max-w-2xl text-sm text-slate-400">
-    Sin banco, sin sobregarantías. Elegí tu jurisdicción fiscal, el Agente IA evalúa tu historial y el desembolso llega a tu billetera en segundos.
+    {{ t().borrower.intro }}
   </p>
 </header>
 
@@ -28,36 +28,36 @@
   <!-- Paso 1: Identidad + Simulador -->
   <form class="glass-card relative space-y-5 p-6" (ngSubmit)="analyze()">
     <div class="glow-mint opacity-20"></div>
-    <h2 class="text-lg font-semibold">Tus datos</h2>
+    <h2 class="text-lg font-semibold">{{ t().borrower.yourData }}</h2>
 
     <!-- Selector de país / jurisdicción fiscal -->
     <div>
-      <span class="label-dark">País / Jurisdicción fiscal</span>
-      <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="País / Jurisdicción fiscal">
+      <span class="label-dark">{{ t().borrower.jurisdiction }}</span>
+      <div class="flex flex-wrap gap-2" role="radiogroup" [attr.aria-label]="t().borrower.jurisdiction">
         @for (c of countries; track c.code) {
           <button type="button" (click)="country = c.code; onIdentityChange()"
                   class="rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all duration-200"
                   [ngClass]="country === c.code
                     ? 'border-mint/60 bg-mint/10 text-mint shadow-glow'
                     : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-slate-200'">
-            {{ c.flag }} {{ c.name }}
+            {{ c.flag }} {{ countryText(c.code).name }}
           </button>
         }
       </div>
     </div>
 
     <label class="block">
-      <span class="label-dark">{{ selectedCountry().taxIdLabel }}</span>
+      <span class="label-dark">{{ ct().taxIdLabel }}</span>
       <input name="taxId" [(ngModel)]="taxId" (ngModelChange)="onIdentityChange()" [attr.maxlength]="selectedCountry().taxIdMaxLength"
              class="input-dark" [placeholder]="selectedCountry().taxIdPlaceholder"
              required />
       <span class="mt-1 block text-xs" [ngClass]="taxId && !taxIdValid() ? 'text-ember' : 'text-slate-500'">
-        {{ taxId && !taxIdValid() ? 'Formato inválido para ' + selectedCountry().name + '.' : selectedCountry().taxIdHint }}
+        {{ taxId && !taxIdValid() ? t().borrower.invalidFormat(ct().name) : ct().taxIdHint }}
       </span>
     </label>
     @if (country === 'GLOBAL') {
       <label class="block">
-        <span class="label-dark">País emisor del documento (ISO, ej. DE)</span>
+        <span class="label-dark">{{ t().borrower.docCountry }}</span>
         <input name="documentCountry" [(ngModel)]="documentCountry" (ngModelChange)="onIdentityChange()" maxlength="2" class="input-dark uppercase" placeholder="DE" />
       </label>
     }
@@ -65,35 +65,35 @@
     <!-- KYC + Liveness: Proof of Ownership antes de vincular identidad ↔ wallet -->
     <div class="glass-card-inner p-4" [class.border-mint]="kycApproval()">
       @if (kycApproval()) {
-        <p class="flex items-center gap-2 text-sm font-semibold text-mint">✓ Identidad verificada (Documento + Selfie)</p>
-        <p class="mt-1 text-xs text-slate-500">Tu {{ jurisdiction.taxIdLabel }} quedó vinculado a esta billetera. On-chain solo viaja un hash.</p>
+        <p class="flex items-center gap-2 text-sm font-semibold text-mint">{{ t().borrower.kycVerified }}</p>
+        <p class="mt-1 text-xs text-slate-500">{{ t().borrower.kycLinked(ct().taxIdLabel) }}</p>
       } @else if (kycSessionId()) {
-        <p class="mb-3 text-sm font-semibold text-sol-soft">Verificación KYC · {{ jurisdiction.docLabel }} + prueba de vida</p>
+        <p class="mb-3 text-sm font-semibold text-sol-soft">{{ t().borrower.kycTitle(ct().docLabel) }}</p>
         <div class="grid gap-2 sm:grid-cols-2">
           <select name="docType" [(ngModel)]="demoDoc.type" class="input-dark">
-            <option value="NATIONAL_ID">ID Nacional</option><option value="PASSPORT">Pasaporte</option><option value="DRIVERS_LICENSE">Licencia</option>
+            <option value="NATIONAL_ID">{{ t().borrower.docTypes.NATIONAL_ID }}</option><option value="PASSPORT">{{ t().borrower.docTypes.PASSPORT }}</option><option value="DRIVERS_LICENSE">{{ t().borrower.docTypes.DRIVERS_LICENSE }}</option>
           </select>
-          <input name="docNumber" [(ngModel)]="demoDoc.number" class="input-dark" placeholder="N.º de documento leído" />
+          <input name="docNumber" [(ngModel)]="demoDoc.number" class="input-dark" [placeholder]="t().borrower.docNumber" />
           @if (country === 'MX') {
-            <input name="firstName" [(ngModel)]="demoDoc.firstName" class="input-dark" placeholder="Nombre(s)" />
-            <input name="lastName" [(ngModel)]="demoDoc.lastName" class="input-dark" placeholder="Apellido paterno y materno" />
+            <input name="firstName" [(ngModel)]="demoDoc.firstName" class="input-dark" [placeholder]="t().borrower.firstName" />
+            <input name="lastName" [(ngModel)]="demoDoc.lastName" class="input-dark" [placeholder]="t().borrower.lastName" />
             <input name="dob" type="date" [(ngModel)]="demoDoc.dateOfBirth" class="input-dark" />
           }
           @if (needsLegalRep) {
-            <input name="legalRep" [(ngModel)]="demoDoc.legalRep" class="input-dark" placeholder="CNPJ/RFC donde sos representante legal" />
+            <input name="legalRep" [(ngModel)]="demoDoc.legalRep" class="input-dark" [placeholder]="t().borrower.legalRep" />
           }
         </div>
-        <label class="mt-3 block text-xs text-slate-400">Liveness score: <strong class="text-slate-200">{{ demoDoc.liveness }}</strong> (mínimo 0.85)
+        <label class="mt-3 block text-xs text-slate-400">{{ t().borrower.liveness }} <strong class="text-slate-200">{{ demoDoc.liveness }}</strong> {{ t().borrower.livenessMin }}
           <input name="liveness" type="range" min="0" max="1" step="0.01" [(ngModel)]="demoDoc.liveness" class="slider-mint mt-1" />
         </label>
         <div class="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" class="btn-primary" [disabled]="kycBusy()" (click)="completeDemoKyc(true)">Aprobar escaneo + selfie</button>
-          <button type="button" class="btn-ghost" [disabled]="kycBusy()" (click)="completeDemoKyc(false)">Rechazar</button>
+          <button type="button" class="btn-primary" [disabled]="kycBusy()" (click)="completeDemoKyc(true)">{{ t().borrower.approveKyc }}</button>
+          <button type="button" class="btn-ghost" [disabled]="kycBusy()" (click)="completeDemoKyc(false)">{{ t().borrower.rejectKyc }}</button>
         </div>
       } @else {
-        <p class="mb-3 text-xs text-slate-400">Para evitar suplantaciones, verificamos que el {{ jurisdiction.taxIdLabel }} sea tuyo con tu {{ jurisdiction.docLabel }} y una selfie en vivo.</p>
+        <p class="mb-3 text-xs text-slate-400">{{ t().borrower.kycIntro(ct().taxIdLabel, ct().docLabel) }}</p>
         <button type="button" class="btn-violet w-full" [disabled]="kycBusy() || !wallet.connected() || !taxIdValid()" (click)="startKyc()">
-          {{ kycBusy() ? 'Iniciando…' : 'Verificar identidad (Documento + Selfie)' }}
+          {{ kycBusy() ? t().borrower.kycStarting : t().borrower.kycStart }}
         </button>
       }
       @if (kycError()) { <p class="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{{ kycError() }}</p> }
@@ -102,22 +102,22 @@
     <!-- Simulador interactivo -->
     <div class="glass-card-inner p-4">
       <div class="mb-3 flex items-end justify-between">
-        <span class="label-dark !mb-0">¿Cuánto necesitás?</span>
+        <span class="label-dark !mb-0">{{ t().borrower.howMuch }}</span>
         <span class="text-2xl font-extrabold text-mint">{{ requestedAmount }} <span class="text-sm font-medium text-slate-400">USDC</span></span>
       </div>
       <input name="amount" type="range" min="10" max="500" step="10" [(ngModel)]="requestedAmount" class="slider-mint" />
-      <div class="mt-1 flex justify-between text-[10px] text-slate-500"><span>10</span><span>500 Dólares Digitales (USDC)</span></div>
+      <div class="mt-1 flex justify-between text-[10px] text-slate-500"><span>10</span><span>{{ t().borrower.maxLabel }}</span></div>
       <p class="mt-3 rounded-xl border border-white/[0.06] bg-obsidian/60 px-3 py-2 text-xs text-slate-400">
-        Tu cupo estimado: <strong class="text-slate-200">Cupo Base BCRA/ARCA + hasta 2.5× de tu Ahorro en Neoplus</strong>
+        {{ t().borrower.estimatedLimit }} <strong class="text-slate-200">{{ t().borrower.limitFormula }}</strong>
         ≈ <strong class="text-mint">{{ estimatedLimit() | number: '1.0-0' }} USDC</strong>
         @if (requestedAmount > estimatedLimit()) {
-          <span class="mt-1 block text-ember">Depositá ahorro en la Tesorería para aumentar tu multiplicador.</span>
+          <span class="mt-1 block text-ember">{{ t().borrower.depositHint }}</span>
         }
       </p>
     </div>
 
     <label class="block">
-      <span class="label-dark">{{ selectedCountry().pdfLabel }}</span>
+      <span class="label-dark">{{ ct().pdfLabel }}</span>
       <input type="file" accept="application/pdf" (change)="onFile($event)"
              class="w-full rounded-2xl border border-dashed border-white/15 bg-obsidian/40 px-4 py-3 text-sm text-slate-400
                     file:mr-3 file:rounded-xl file:border-0 file:bg-sol file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white" />
@@ -127,13 +127,13 @@
       <input name="consent" type="checkbox" [(ngModel)]="consent"
              class="mt-0.5 h-4 w-4 rounded accent-mint" />
       <span class="text-slate-300">
-        <strong class="text-slate-100">{{ selectedCountry().consentTitle }}</strong>
-        {{ selectedCountry().consentText }}
+        <strong class="text-slate-100">{{ ct().consentTitle }}</strong>
+        {{ ct().consentText }}
       </span>
     </label>
 
     <button type="submit" class="btn-violet w-full" [disabled]="!consent || !taxIdValid() || busy() || !kycApproval()">
-      @if (analyzing()) { Evaluando con Agente IA… } @else { Analizar con Agente IA }
+      {{ analyzing() ? t().borrower.analyzing : t().borrower.analyze }}
     </button>
     @if (error()) { <p class="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">{{ error() }}</p> }
   </form>
@@ -143,7 +143,7 @@
     <div class="glow-violet opacity-25"></div>
     <div class="mb-4 flex items-center gap-2">
       <span class="flex h-7 w-7 items-center justify-center rounded-xl bg-sol/20 text-sol-soft">✦</span>
-      <h2 class="text-lg font-semibold">Dictamen del Agente IA</h2>
+      <h2 class="text-lg font-semibold">{{ t().borrower.verdict }}</h2>
     </div>
 
     @if (analyzing()) {
@@ -159,7 +159,7 @@
         </div>
         <div class="skeleton h-16 w-full"></div>
         <div class="skeleton h-10 w-full"></div>
-        <p class="text-center text-xs text-sol-soft">El Agente IA está evaluando {{ selectedCountry().analysisDesc }}…</p>
+        <p class="text-center text-xs text-sol-soft">{{ t().borrower.evaluating(ct().analysisDesc) }}</p>
       </div>
     } @else {
       @if (evaluation(); as ev) {
@@ -179,18 +179,18 @@
         </div>
         <div class="flex-1 space-y-2 text-sm">
           <p>
-            Riesgo: <strong [class.text-mint]="ev.riskLevel === 'BAJO'"
+            {{ t().borrower.risk }} <strong [class.text-mint]="ev.riskLevel === 'BAJO'"
                             [class.text-ember]="ev.riskLevel === 'MEDIO'"
-                            [class.text-red-400]="ev.riskLevel === 'ALTO' || ev.riskLevel === 'RECHAZADO'">{{ ev.riskLevel }}</strong>
+                            [class.text-red-400]="ev.riskLevel === 'ALTO' || ev.riskLevel === 'RECHAZADO'">{{ t().borrower.riskLevels[ev.riskLevel] }}</strong>
             @if (ev.countryCode === 'AR') {
-              · BCRA situación {{ ev.bcraStatus }}@if (ev.arcaCategory) { · ARCA cat. {{ ev.arcaCategory }}}
+              · {{ t().borrower.bcraStatus(ev.bcraStatus) }}@if (ev.arcaCategory) { · {{ t().borrower.arcaCategory(ev.arcaCategory) }}}
             } @else {
-              · {{ countryByCode(ev.countryCode).flag }} {{ countryByCode(ev.countryCode).name }} · On-Chain
+              · {{ countryByCode(ev.countryCode).flag }} {{ countryText(ev.countryCode).name }} · On-Chain
             }
           </p>
           <p class="text-slate-300">
-            Aprobado: <strong class="text-mint">{{ ev.maxApprovedUsdc }} USDC</strong>
-            · Tasa del ciclo: <strong>{{ interestRateBps() / 100 }}% / 30 días</strong>
+            {{ t().borrower.approved }} <strong class="text-mint">{{ ev.maxApprovedUsdc }} USDC</strong>
+            · {{ t().borrower.cycleRate }} <strong>{{ t().borrower.perCycle(interestRateBps() / 100) }}</strong>
           </p>
         </div>
       </div>
@@ -198,34 +198,34 @@
       <blockquote class="glass-card-inner mt-5 border-l-2 !border-l-sol/60 p-4 text-sm italic text-slate-300">
         “{{ ev.reasoning }}”
       </blockquote>
-      <p class="mt-2 truncate text-xs text-slate-600">Comprobante del dictamen: {{ ev.verificationHash }}</p>
+      <p class="mt-2 truncate text-xs text-slate-600">{{ t().borrower.proof }} {{ ev.verificationHash }}</p>
 
       @if (loanTx(); as sig) {
         <div class="mt-5 rounded-2xl border border-mint/30 bg-mint/[0.08] p-4 text-center">
-          <p class="mb-1 font-semibold text-mint">¡Listo! Recibiste {{ ev.maxApprovedUsdc }} USDC</p>
+          <p class="mb-1 font-semibold text-mint">{{ t().borrower.received(ev.maxApprovedUsdc) }}</p>
           <a [href]="explorerUrl(sig)" target="_blank" class="text-sm text-mint underline underline-offset-4">
-            Ver comprobante on-chain ↗
+            {{ t().common.viewReceipt }}
           </a>
-          <button class="btn-ghost mt-4 w-full" [disabled]="busy()" (click)="repay()">Pagar préstamo activo</button>
+          <button class="btn-ghost mt-4 w-full" [disabled]="busy()" (click)="repay()">{{ t().borrower.repayActive }}</button>
         </div>
       } @else {
         <button class="btn-primary mt-5 w-full" [disabled]="ev.score < 60 || ev.maxApprovedUsdc <= 0 || busy()" (click)="requestLoan()">
-          {{ busy() ? 'Procesando…' : 'Recibir ' + ev.maxApprovedUsdc + ' USDC al instante' }}
+          {{ busy() ? t().borrower.processing : t().borrower.receive(ev.maxApprovedUsdc) }}
         </button>
         <button class="mt-3 block w-full text-center text-xs text-slate-500 underline underline-offset-4 transition-colors hover:text-slate-300 disabled:opacity-40"
-                [disabled]="busy()" (click)="repay()">¿Ya tenés un préstamo activo? Pagalo acá</button>
+                [disabled]="busy()" (click)="repay()">{{ t().borrower.repayLink }}</button>
         @if (ev.score < 60) {
-          <p class="mt-2 text-center text-xs text-slate-500">Tu score actual no alcanza el mínimo. Depositá ahorro y repagá a tiempo para mejorarlo.</p>
+          <p class="mt-2 text-center text-xs text-slate-500">{{ t().borrower.lowScore }}</p>
         }
       }
       } @else {
       <div class="flex h-full min-h-52 flex-col items-center justify-center gap-3 text-center">
         <span class="flex h-14 w-14 items-center justify-center rounded-3xl bg-sol/15 text-2xl text-sol-soft">✦</span>
         <p class="max-w-xs text-sm text-slate-400">
-          Elegí tu país, completá tu identidad fiscal y aceptá el consentimiento para que el Agente IA calcule tu score.
+          {{ t().borrower.emptyState }}
         </p>
         <button class="text-xs text-slate-500 underline underline-offset-4 transition-colors hover:text-slate-300 disabled:opacity-40"
-                [disabled]="busy() || !wallet.connected()" (click)="repay()">¿Ya tenés un préstamo activo? Pagalo acá</button>
+                [disabled]="busy() || !wallet.connected()" (click)="repay()">{{ t().borrower.repayLink }}</button>
       </div>
       }
     }
