@@ -10,15 +10,18 @@ export function parseIntentHeuristic(rule: string): ParsedIntent {
   const text = rule.toLowerCase();
   const pct = text.match(/(\d+(?:[.,]\d+)?)\s*%/);
   const amount = text.match(/\$?\s*(\d+(?:[.,]\d+)?)\s*(?:usdc|usd|d[oó]lares|dollars)?/);
-  const frequency = /semana|week/.test(text) ? 'WEEKLY' : /d[ií]a|diari|\bday|daily/.test(text) ? 'DAILY' : /\bm[eê]s|mensal|month/.test(text) ? 'MONTHLY' : undefined;
+  const frequency = /semana|week/.test(text) ? 'WEEKLY' : /d[ií]a|di[aá]ri|\bday|daily/.test(text) ? 'DAILY' : /\bm[eê]s|mensal|month/.test(text) ? 'MONTHLY' : undefined;
   const num = (m: RegExpMatchArray | null) => (m ? Number(m[1].replace(',', '.')) : undefined);
 
-  if (/cuota|parcela|installment|pagar|repag|\bpay/.test(text) && /rendimiento|rendimento|excedente|sobrante|inter[eé]s|juros|yield|surplus|interest/.test(text) && !frequency) {
+  if (/cuota|parcela|installment|pagar|repag|\bpay\b|auto-?pay/.test(text) && /rendimiento|rendimento|excedente|sobrante|inter[eé]s|juros|yield|surplus|interest/.test(text) && !frequency) {
     return { ruleType: 'AUTO_REPAY_SURPLUS', percentage: num(pct) };
   }
   if (pct) return { ruleType: 'PERCENTAGE_ON_INFLOW', percentage: num(pct) };
+  const goal = /meta|objetivo|juntar|goal|target/.test(text);
+  const recurring = /\b(?:per|every|each|cada|por|al|ao|a)\s+(?:semana|week|d[ií]a|day|m[eê]s|month)|semanal|mensual|mensal|weekly|monthly|daily|di[aá]ri/.test(text);
+  if (goal && !recurring) return { ruleType: 'RECURRING_TARGET', targetAmountUsdc: num(amount) };
   if (frequency) return { ruleType: 'RECURRING_TARGET', recurringAmountUsdc: num(amount), frequency };
-  if (/meta|objetivo|juntar|goal|target/.test(text)) return { ruleType: 'RECURRING_TARGET', targetAmountUsdc: num(amount) };
+  if (goal) return { ruleType: 'RECURRING_TARGET', targetAmountUsdc: num(amount) };
   return { ruleType: 'AUTO_REPAY_SURPLUS' };
 }
 

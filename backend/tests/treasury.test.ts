@@ -32,6 +32,10 @@ describe('parseIntentHeuristic', () => {
     expect(parseIntentHeuristic('Pagar parcela automaticamente com o rendimento').ruleType).toBe('AUTO_REPAY_SURPLUS');
     expect(parseIntentHeuristic('Save 10 USDC per week')).toMatchObject({ ruleType: 'RECURRING_TARGET', recurringAmountUsdc: 10, frequency: 'WEEKLY' });
     expect(parseIntentHeuristic('Poupar 30 USDC por mês')).toMatchObject({ ruleType: 'RECURRING_TARGET', recurringAmountUsdc: 30, frequency: 'MONTHLY' });
+    expect(parseIntentHeuristic('Poupança diária de 10 USDC')).toMatchObject({ ruleType: 'RECURRING_TARGET', recurringAmountUsdc: 10, frequency: 'DAILY' });
+    expect(parseIntentHeuristic('Save 20% of every payment and earn interest')).toEqual({ ruleType: 'PERCENTAGE_ON_INFLOW', percentage: 20 });
+    expect(parseIntentHeuristic('Goal $200 USDC for stock next week')).toEqual({ ruleType: 'RECURRING_TARGET', targetAmountUsdc: 200 });
+    expect(parseIntentHeuristic('Juntar 10 USDC por semana')).toMatchObject({ ruleType: 'RECURRING_TARGET', recurringAmountUsdc: 10, frequency: 'WEEKLY' });
   });
 });
 
