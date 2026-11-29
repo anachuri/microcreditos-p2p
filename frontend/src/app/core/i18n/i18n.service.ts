@@ -16,7 +16,10 @@ const DICTIONARIES: Record<Lang, Dictionary> = { es, en, pt };
 const STORAGE_KEY = 'neoplus:lang';
 
 function initialLang(): Lang {
-  const saved = localStorage.getItem(STORAGE_KEY);
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(STORAGE_KEY);
+  } catch {}
   if (saved && saved in DICTIONARIES) return saved as Lang;
   const browser = navigator.language.slice(0, 2).toLowerCase();
   return browser in DICTIONARIES ? (browser as Lang) : 'es';
@@ -32,7 +35,9 @@ export class I18nService {
 
   constructor() {
     effect(() => {
-      localStorage.setItem(STORAGE_KEY, this.lang());
+      try {
+        localStorage.setItem(STORAGE_KEY, this.lang());
+      } catch {}
       this.document.documentElement.lang = this.current().htmlLang;
       this.document.title = this.t().meta.title;
     });
