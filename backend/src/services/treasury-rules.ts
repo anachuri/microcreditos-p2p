@@ -45,10 +45,10 @@ export function buildRule(intent: ParsedIntent, balanceUsdc: number, savingsUsdc
   const ratePct = round2(monthlyRate * 100);
 
   const summaries = {
-    PERCENTAGE_ON_INFLOW: `Regla activa: separaremos el ${intent.percentage ?? 20}% de cada cobro en USDC hacia el pool de NextPlus (${ratePct}% por ciclo de 30 días)`,
+    PERCENTAGE_ON_INFLOW: `Regla activa: separaremos el ${intent.percentage ?? 20}% de cada cobro en USDC hacia el pool de Neoplus (${ratePct}% por ciclo de 30 días)`,
     RECURRING_TARGET: intent.recurringAmountUsdc
-      ? `Regla activa: ahorraremos ${intent.recurringAmountUsdc} USDC ${intent.frequency === 'WEEKLY' ? 'por semana' : intent.frequency === 'DAILY' ? 'por día' : 'por mes'} en el pool de NextPlus (${ratePct}% por ciclo)`
-      : `Regla activa: juntaremos ${target ?? 0} USDC en el pool de NextPlus (${ratePct}% por ciclo)`,
+      ? `Regla activa: ahorraremos ${intent.recurringAmountUsdc} USDC ${intent.frequency === 'WEEKLY' ? 'por semana' : intent.frequency === 'DAILY' ? 'por día' : 'por mes'} en el pool de Neoplus (${ratePct}% por ciclo)`
+      : `Regla activa: juntaremos ${target ?? 0} USDC en el pool de Neoplus (${ratePct}% por ciclo)`,
     AUTO_REPAY_SURPLUS: `Regla activa: el rendimiento de tu ahorro en el pool (${ratePct}% por ciclo) se usará para pagar tu cuota`,
   };
 
