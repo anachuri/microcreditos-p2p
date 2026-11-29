@@ -29,7 +29,7 @@ export async function checkInflow(walletAddress: string, opts: { sinceTs?: numbe
 
   const [balance, sigs] = await Promise.all([
     connection.getTokenAccountBalance(ata).then((b) => b.value.uiAmount ?? 0).catch(() => 0),
-    connection.getSignaturesForAddress(ata, { limit: 10 }).catch(() => []),
+    connection.getSignaturesForAddress(ata, { limit: 20 }).catch(() => []),
   ]);
   const recent = sigs.filter((s) => !s.err && (s.blockTime ?? 0) >= sinceTs);
   // One request at a time: the public Devnet RPC rejects batches and rate-limits bursts.
