@@ -29,12 +29,12 @@ export async function checkInflow(walletAddress: string, opts: { sinceTs?: numbe
 
   const [balance, sigs] = await Promise.all([
     connection.getTokenAccountBalance(ata).then((b) => b.value.uiAmount ?? 0).catch(() => 0),
-    connection.getSignaturesForAddress(ata, { limit: 20 }).catch(() => []),
+    connection.getSignaturesForAddress(ata, { limit: 10 }).catch(() => []),
   ]);
   const recent = sigs.filter((s) => !s.err && (s.blockTime ?? 0) >= sinceTs);
-  const txs = await Promise.all(
-    recent.map((s) => connection.getParsedTransaction(s.signature, { maxSupportedTransactionVersion: 0 })),
-  );
+  // One request at a time: the public Devnet RPC rejects batches and rate-limits bursts.
+  const txs = [];
+  for (const s of recent) txs.push(await connection.getParsedTransaction(s.signature, { maxSupportedTransactionVersion: 0 }));
 
   const inflows: InflowEvent[] = [];
   txs.forEach((tx, i) => {
