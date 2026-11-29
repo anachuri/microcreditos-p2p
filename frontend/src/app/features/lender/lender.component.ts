@@ -103,16 +103,16 @@ interface ExecutionResult {
           </div>
         }
 
-        <p class="mb-2 mt-5 text-xs text-slate-500">Demo: si no hay un cobro reciente en Devnet, se simula uno por este monto.</p>
+        <p class="mb-2 mt-5 text-xs text-slate-500">Si ya entró un cobro a tu billetera, el Chanchito IA lo detecta; si no, ahorra sobre este monto.</p>
         <div class="flex gap-2">
           <input type="number" min="1" [(ngModel)]="simulatedInflow" class="input-dark !w-28" />
           <button class="btn-ghost flex-1 !border-ember/40 !text-ember" [disabled]="busy() || !wallet.connected()" (click)="simulateAndExecute()">
-            {{ busy() && lastAction === 'execute' ? 'Ejecutando…' : 'Simular Cobro & Ejecutar Regla IA' }}
+            {{ busy() && lastAction === 'execute' ? 'Ahorrando…' : 'Detectar cobro y ahorrar' }}
           </button>
         </div>
         @if (execution(); as ex) {
           <p class="mt-3 text-sm text-mint">
-            Cobro {{ ex.source }} de {{ ex.inflowUsdc | number: '1.0-2' }} USDC → depositados {{ ex.depositedUsdc | number: '1.0-6' }} USDC.
+            Cobro {{ ex.source === 'on-chain' ? 'on-chain ' : '' }}de {{ ex.inflowUsdc | number: '1.0-2' }} USDC → depositados {{ ex.depositedUsdc | number: '1.0-6' }} USDC.
             Nueva línea con score 90+: {{ limitFor(2.5) | number: '1.0-2' }} USDC.
           </p>
         }

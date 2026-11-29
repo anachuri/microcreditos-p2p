@@ -68,7 +68,7 @@
         <p class="flex items-center gap-2 text-sm font-semibold text-mint">✓ Identidad verificada (Documento + Selfie)</p>
         <p class="mt-1 text-xs text-slate-500">Tu {{ jurisdiction.taxIdLabel }} quedó vinculado a esta billetera. On-chain solo viaja un hash.</p>
       } @else if (kycSessionId()) {
-        <p class="mb-3 text-sm font-semibold text-sol-soft">Simulador KYC (Devnet) · {{ jurisdiction.docLabel }} + prueba de vida</p>
+        <p class="mb-3 text-sm font-semibold text-sol-soft">Verificación KYC · {{ jurisdiction.docLabel }} + prueba de vida</p>
         <div class="grid gap-2 sm:grid-cols-2">
           <select name="docType" [(ngModel)]="demoDoc.type" class="input-dark">
             <option value="NATIONAL_ID">ID Nacional</option><option value="PASSPORT">Pasaporte</option><option value="DRIVERS_LICENSE">Licencia</option>
