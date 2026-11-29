@@ -81,11 +81,6 @@
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
     animation: shimmer 1.6s infinite;
   }
-
-  .badge-demo {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-ember/30 bg-ember/10 px-3 py-1
-      text-xs font-medium text-ember;
-  }
 }
 
 @layer utilities {

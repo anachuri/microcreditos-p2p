@@ -206,11 +206,14 @@
           <a [href]="explorerUrl(sig)" target="_blank" class="text-sm text-mint underline underline-offset-4">
             Ver comprobante on-chain ↗
           </a>
+          <button class="btn-ghost mt-4 w-full" [disabled]="busy()" (click)="repay()">Pagar préstamo activo</button>
         </div>
       } @else {
         <button class="btn-primary mt-5 w-full" [disabled]="ev.score < 60 || ev.maxApprovedUsdc <= 0 || busy()" (click)="requestLoan()">
           {{ busy() ? 'Procesando…' : 'Recibir ' + ev.maxApprovedUsdc + ' USDC al instante' }}
         </button>
+        <button class="mt-3 block w-full text-center text-xs text-slate-500 underline underline-offset-4 transition-colors hover:text-slate-300 disabled:opacity-40"
+                [disabled]="busy()" (click)="repay()">¿Ya tenés un préstamo activo? Pagalo acá</button>
         @if (ev.score < 60) {
           <p class="mt-2 text-center text-xs text-slate-500">Tu score actual no alcanza el mínimo. Depositá ahorro y repagá a tiempo para mejorarlo.</p>
         }
@@ -221,10 +224,11 @@
         <p class="max-w-xs text-sm text-slate-400">
           Elegí tu país, completá tu identidad fiscal y aceptá el consentimiento para que el Agente IA calcule tu score.
         </p>
+        <button class="text-xs text-slate-500 underline underline-offset-4 transition-colors hover:text-slate-300 disabled:opacity-40"
+                [disabled]="busy() || !wallet.connected()" (click)="repay()">¿Ya tenés un préstamo activo? Pagalo acá</button>
       </div>
       }
     }
 
-    <button class="btn-ghost mt-5 w-full" [disabled]="busy()" (click)="repay()">Pagar préstamo activo</button>
   </section>
 </div>

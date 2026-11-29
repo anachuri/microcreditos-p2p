@@ -29,15 +29,14 @@ import { WalletService } from '../../../core/services/wallet.service';
         </div>
 
         <div class="flex items-center gap-2">
-          <!-- Modo Demo (Devnet) -->
           <div class="relative">
-            <button class="badge-demo transition-colors hover:bg-ember/20" (click)="demoOpen.set(!demoOpen())">
-              <span class="h-1.5 w-1.5 animate-pulse-slow rounded-full bg-ember"></span>
-              Modo Demo · Devnet
+            <button class="flex items-center gap-1 rounded-xl border border-white/10 px-2.5 py-1.5 text-xs text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-slate-200"
+                    aria-label="Atajos de prueba" [attr.aria-expanded]="demoOpen()" (click)="demoOpen.set(!demoOpen())">
+              Atajos <span class="text-[10px] transition-transform" [class.rotate-180]="demoOpen()">▾</span>
             </button>
             @if (demoOpen()) {
-              <div class="glass-card absolute right-0 top-11 z-50 w-72 p-3 shadow-2xl">
-                <p class="mb-2 px-1 text-xs text-slate-400">Atajos para probar todo el flujo en menos de 15 segundos.</p>
+              <div class="glass-card absolute right-0 top-10 z-50 w-64 p-2 shadow-2xl">
+                <p class="mb-1 px-3 pt-1 text-[11px] uppercase tracking-widest text-slate-500">Devnet</p>
                 <button class="w-full rounded-xl px-3 py-2 text-left text-sm text-slate-200 transition-colors hover:bg-white/[0.06]"
                         (click)="fillDemoIdentity()">
                   Autocompletar identidad de prueba
