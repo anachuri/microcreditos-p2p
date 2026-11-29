@@ -32,9 +32,9 @@ export async function checkInflow(walletAddress: string, opts: { sinceTs?: numbe
     connection.getSignaturesForAddress(ata, { limit: 20 }).catch(() => []),
   ]);
   const recent = sigs.filter((s) => !s.err && (s.blockTime ?? 0) >= sinceTs);
-  const txs = recent.length
-    ? await connection.getParsedTransactions(recent.map((s) => s.signature), { maxSupportedTransactionVersion: 0 })
-    : [];
+  const txs = await Promise.all(
+    recent.map((s) => connection.getParsedTransaction(s.signature, { maxSupportedTransactionVersion: 0 }).catch(() => null)),
+  );
 
   const inflows: InflowEvent[] = [];
   txs.forEach((tx, i) => {
